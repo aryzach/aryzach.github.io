@@ -7,10 +7,19 @@ import gallery2 from "@/assets/gallery-2.jpg";
 import gallery4 from "@/assets/gallery-4.jpg";
 import { useSEO } from "@/hooks/useSEO";
 import { seoData } from "@/lib/seoData";
+import { Fragment } from "react";
 
 const Media = () => {
   useSEO(seoData.media);
   const mediaItems = [
+    { type: "image", src: "/media/sauna-0190.jpg", alt: "Cedar sauna with a glass door and entry step beside a backyard fence" },
+    { type: "image", src: "/media/sauna-0167.jpg", alt: "Cedar sauna beneath a covered patio with string lights" },
+    { type: "image", src: "/media/sauna-0147.jpg", alt: "Flat-roof cedar sauna installed indoors beside a living room window" },
+    { type: "image", src: "/media/sauna-0133.jpg", alt: "Front view of a cedar sauna illuminated by warm garden lighting at night" },
+    { type: "image", src: "/media/sauna-0131.jpg", alt: "Cedar sauna and entry step surrounded by a warmly lit garden at night" },
+    { type: "image", src: "/media/sauna-0080.jpg", alt: "Cedar sauna nestled among lush garden plants and tall trees" },
+    { type: "image", src: "/media/sauna-0039.jpg", alt: "Cedar sauna with an entry step beside a concrete garden wall" },
+    { type: "image", src: "/media/sauna-0027.jpg", alt: "Front view of a cedar sauna beside a backyard lawn and wooden fence" },
     { type: "video", src: "/media/billwalkthrough.mp4" },
     { type: "image", src: "/media/upload-3.jpeg", alt: "Outdoor steam sauna rental in San Francisco garden" },
     { type: "image", src: "/media/upload-4.jpeg", alt: "Outdoor steam sauna with copper roof in SF backyard" },
@@ -61,7 +70,7 @@ const Media = () => {
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {mediaItems.map((item, index) => (
-              <>
+              <Fragment key={item.src}>
                 <div key={index} className="overflow-hidden">
                   {item.type === "image" ? (
                     <img
@@ -101,7 +110,7 @@ const Media = () => {
                     </Link>
                   </div>
                 )}
-              </>
+              </Fragment>
             ))}
           </div>
         </div>
