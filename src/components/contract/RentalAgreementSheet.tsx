@@ -1,6 +1,6 @@
 import { FEBRUARY_INSTALLATION, FAST_INSTALLATION_LABEL, FEBRUARY_INSTALLATION_LABEL, installationOffer, installationLabel, installationOfferError } from "../../../supabase/functions/_shared/installationOffers.ts";
 import { signatureNamesMatch } from "../../../supabase/functions/_shared/signatureName.ts";
-import { RENTAL_RATE_REVISION, limitedRentalFamily, isInfraredRental, currentRentalTier } from "../../../supabase/functions/_shared/currentRentalRates.ts";
+import { approvedMonthlyRate, RENTAL_RATE_REVISION, limitedRentalFamily, isInfraredRental, currentRentalTier } from "../../../supabase/functions/_shared/currentRentalRates.ts";
 import { SERVICE_FEE_POLICY_VERSION } from "../../../supabase/functions/_shared/serviceFeePolicy.ts";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -90,6 +90,7 @@ const empty: FormState = {
 
 export const RentalAgreementSheet = ({ open, onOpenChange, reservationId, token, onSaved, previewOnly = false, previewBookingVersion = 2 }: Props) => {
   const demo = previewOnly && previewEnabled;
+  const [approvedOptions, setApprovedOptions] = useState<unknown>(null);
   const [agreedQuote, setAgreedQuote] = useState<AgreedQuote | null>(null);
   const [policyVersion, setPolicyVersion] = useState(1);
   const [frozenPricing, setFrozenPricing] = useState<Record<string, any> | null>(null);
@@ -126,6 +127,7 @@ export const RentalAgreementSheet = ({ open, onOpenChange, reservationId, token,
       if (error) throw error;
       const r = data.reservation;
       const c = data.contract;
+      setApprovedOptions(r.owner_approved_pricing_options);
       const version = r.rental_pricing_version ?? 1;
       setPolicyVersion(version);
       setFrozenPricing(r.rental_pricing_snapshot ?? null);
@@ -134,7 +136,7 @@ export const RentalAgreementSheet = ({ open, onOpenChange, reservationId, token,
       setContract(c ?? null);
       setAgreedQuote(c?.rental_summary_snapshot?.sauna_type_id ? {
         saunaTypeId: c.rental_summary_snapshot.sauna_type_id, months: c.commitment_months,
-        monthly: installationOffer(c.rental_summary_snapshot.sauna_type_id, c.commitment_months, c.rental_summary_snapshot.pricing_variant ?? null)?.monthly ?? currentRentalTier(c.commitment_months, c.rental_summary_snapshot.sauna_type_id)?.monthly ?? c.monthly_price, installFee: installationOffer(c.rental_summary_snapshot.sauna_type_id, c.commitment_months, c.rental_summary_snapshot.pricing_variant ?? null)?.installFee ?? currentRentalTier(c.commitment_months, c.rental_summary_snapshot.sauna_type_id)?.installFee ?? c.rental_summary_snapshot.installation_fee ?? 0,
+        monthly: approvedMonthlyRate(r.owner_approved_pricing_options, c.commitment_months, c.rental_summary_snapshot.sauna_type_id, c.rental_summary_snapshot.pricing_variant ?? null) ?? installationOffer(c.rental_summary_snapshot.sauna_type_id, c.commitment_months, c.rental_summary_snapshot.pricing_variant ?? null)?.monthly ?? currentRentalTier(c.commitment_months, c.rental_summary_snapshot.sauna_type_id)?.monthly ?? c.monthly_price, installFee: installationOffer(c.rental_summary_snapshot.sauna_type_id, c.commitment_months, c.rental_summary_snapshot.pricing_variant ?? null)?.installFee ?? currentRentalTier(c.commitment_months, c.rental_summary_snapshot.sauna_type_id)?.installFee ?? c.rental_summary_snapshot.installation_fee ?? 0,
         variant: c.rental_summary_snapshot.pricing_variant ?? null,
       } : null);
       const hasCustom =
@@ -226,6 +228,8 @@ export const RentalAgreementSheet = ({ open, onOpenChange, reservationId, token,
   const saunaInfo = useMemo(() => getSaunaTypeInfo(form.sauna_type), [form.sauna_type]);
   const monthlyPrice = useMemo(
     () => {
+      const approved = approvedMonthlyRate(approvedOptions, form.commitment_months, form.sauna_type, form.pricing_variant);
+      if (approved !== null) return approved;
       const offer = installationOffer(form.sauna_type, form.commitment_months, form.pricing_variant);
       if (offer) return offer.monthly;
       if (agreedQuote?.saunaTypeId === form.sauna_type && agreedQuote.months === form.commitment_months && agreedQuote.variant === form.pricing_variant) return agreedQuote.monthly;
@@ -234,7 +238,7 @@ export const RentalAgreementSheet = ({ open, onOpenChange, reservationId, token,
       if (customTerm && form.commitment_months === customTerm.months) return customTerm.monthly;
       return form.sauna_type ? getMonthlyPrice(form.sauna_type, form.commitment_months, policyVersion, frozenPricing) : null;
     },
-    [form.sauna_type, form.commitment_months, form.pricing_variant, customTerm, customOptions, policyVersion, frozenPricing, agreedQuote],
+    [form.sauna_type, form.commitment_months, form.pricing_variant, customTerm, customOptions, policyVersion, frozenPricing, agreedQuote, approvedOptions],
   );
   const isSf = useMemo(() => isSanFranciscoCity(form.installation_city), [form.installation_city]);
   const deliveryFee = useMemo(
@@ -408,6 +412,7 @@ export const RentalAgreementSheet = ({ open, onOpenChange, reservationId, token,
               activeVersion={activeVersion}
               customTerm={customTerm}
               customOptions={customOptions}
+              approvedOptions={approvedOptions}
               minMonths={minMonths}
               allowedMonths={allowedMonths}
             />
@@ -470,10 +475,11 @@ export const RentalAgreementSheet = ({ open, onOpenChange, reservationId, token,
 
 // ---------- Configure step ----------
 const ConfigureStep = ({
-  form, set, saunaInfo, monthlyPrice, deliveryFee, securityDeposit, isSf, activeVersion, customTerm, customOptions, minMonths, allowedMonths, policyVersion, frozenPricing, agreedQuote,
+  form, set, saunaInfo, monthlyPrice, deliveryFee, securityDeposit, isSf, activeVersion, customTerm, customOptions, minMonths, allowedMonths, policyVersion, frozenPricing, agreedQuote, approvedOptions,
 }: {
   form: FormState;
   agreedQuote: AgreedQuote | null;
+  approvedOptions: unknown;
   policyVersion: number;
   frozenPricing: Record<string, any> | null;
   set: <K extends keyof FormState>(k: K, v: FormState[K]) => void;
@@ -625,7 +631,9 @@ const ConfigureStep = ({
           ) : (
             <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
               {termOptions.map((m) => {
-                const familyTier = limitedRentalFamily(form.sauna_type) ? currentRentalTier(m, form.sauna_type) : null;
+                const standardTier = limitedRentalFamily(form.sauna_type) ? currentRentalTier(m, form.sauna_type) : null;
+                const approved = approvedMonthlyRate(approvedOptions, m, form.sauna_type, form.pricing_variant);
+                const familyTier = standardTier ? {...standardTier, monthly: approved ?? standardTier.monthly} : null;
                 const opt = familyTier ? {monthly: familyTier.monthly,installFee:familyTier.installFee} : findOption(customOptions, m, form.pricing_variant);
                 const price =
                   !limitedRentalFamily(form.sauna_type) && agreedQuote?.saunaTypeId === form.sauna_type && agreedQuote.months === m && agreedQuote.variant === form.pricing_variant ? agreedQuote.monthly : opt

@@ -15,3 +15,13 @@ export function currentRentalTier(months: number, type = "") : { monthly: number
   if (months === 24) return { monthly: 350, installFee: 0 };
   return null;
 }
+
+// Only explicit, model-scoped owner approvals stored on a protected booking
+// override the current catalog. Legacy custom prices keep the rollout policy.
+export function approvedMonthlyRate(options: unknown, months: number, type: string, variant: string | null = null): number | null {
+  if (variant !== null || !Array.isArray(options) || !currentRentalTier(months, type)) return null;
+  const matches = options.filter(option => option?.owner_approved === true && option?.sauna_type_id === type && option?.months === months);
+  if (matches.length !== 1) return null;
+  const price = matches[0].monthly_price;
+  return Number.isSafeInteger(price) && price > 0 ? price : null;
+}
