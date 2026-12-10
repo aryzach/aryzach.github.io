@@ -229,3 +229,9 @@ Typing a nonblank booking search selects All bookings, so fulfilled and canceled
 Guaranteed monthly revenue excludes signed upfront-payment agreements from both current and optional future commitments. The inventory API's stored commercial terms and the copied workspace's signed agreement commercial terms share the same exclusion. A prepaid contract cannot fall through to the CRM rate. Normal monthly contracts, date overrides, sauna filters and missing-date safeguards retain their existing behavior. A count explains the prepaid agreements excluded from the displayed scope.
 
 This chart projects remaining monthly billing commitments, not amortized prepaid revenue. Original committed LTV, received cash, contract records and speculative-renewal exclusions remain unchanged. Regression tests cover current and future prepaid agreements, CRM fallback prevention, copied signed snapshots and preservation of ordinary monthly commitments.
+
+### Stable admin navigation and independent loading — December 10, 2026
+
+Customers and Rentals are visible immediately after admin authentication. Previously their buttons were conditional on the core workspace response, which started only after inventory/type/customer-list reads completed. Independent reads now start together, publish each successful result as it arrives, and settle independently so an inventory failure does not suppress customer/rental records. Admin API collection reads use the existing bounded request helper.
+
+Customers, Rentals and Bookings show a records-loading state while their workspace is pending. If that read fails, the tabs stay visible and a retry reloads only the workspace. Tests exercise the authenticated page with deliberately deferred inventory/core responses and a failed-then-retried core read. Authentication and protected-data boundaries remain unchanged.

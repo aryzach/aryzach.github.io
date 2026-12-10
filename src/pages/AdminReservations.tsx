@@ -222,6 +222,8 @@ const AdminReservations = () => {
   const [inventory, setInventory] = useState<InventoryRow[]>([]);
   const [customers, setCustomers] = useState<CustomerOption[]>([]);
   const [loading, setLoading] = useState(false);
+  const [coreLoading, setCoreLoading] = useState(false);
+  const [coreError, setCoreError] = useState<string | null>(null);
   const [syncReview,setSyncReview]=useState<{customerId?:string;contactId?:string}|null>(null);
   const [coreWorkspace, setCoreWorkspace] = useState(() => previewEnabled ? readWorkspace() : null);
   const [tab, setTab] = useState<"customers" | "rentals" | "dashboard" | "inventory" | "calendar" | "reservations" | "waitlist" | "agreements" | "state-machines">(() => new URLSearchParams(location.search).has("customerReservation") ? "customers" : new URLSearchParams(location.search).has("xero") ? "dashboard" : "inventory");
@@ -547,28 +549,44 @@ const AdminReservations = () => {
     }
   }, [coreWorkspace]);
 
+  const loadCoreWorkspace = useCallback(async () => {
+    if (previewEnabled) return;
+    setCoreLoading(true);
+    setCoreError(null);
+    try {
+      const core = await callAdmin({ action: "core_workspace" }, true);
+      if (!core?.workspace) throw new Error("Customer and rental records were not returned. Please retry.");
+      setCoreWorkspace(core.workspace);
+    } catch (error) {
+      setCoreError(error instanceof Error ? error.message : "Could not load customer and rental records.");
+      throw error;
+    } finally {
+      setCoreLoading(false);
+    }
+  }, [callAdmin]);
+
   const loadAll = useCallback(async () => {
     setLoading(true);
     try {
-      const [typesRes, invRes, custRes] = await Promise.all([
-        supabase.from("sauna_types").select("id, name, sort_order").order("sort_order"),
-        callAdmin({ action: "list_inventory" }),
-        callAdmin({ action: "list_customers" }),
+      // Start independent reads together and publish each result as it arrives.
+      const results = await Promise.allSettled([
+        Promise.resolve(supabase.from("sauna_types").select("id, name, sort_order").order("sort_order")).then(result => {
+          if (result.error) throw result.error;
+          if (result.data) setTypes(result.data as SaunaType[]);
+        }),
+        callAdmin({ action: "list_inventory" }, true).then(result => {
+          if (!previewEnabled) setInventory(result.inventory || []);
+        }),
+        callAdmin({ action: "list_customers" }, true).then(result => {
+          if (!previewEnabled) setCustomers((result.customers || []).map((c: any) => ({ id: c.id, name: c.name, email: c.email })));
+        }),
+        loadCoreWorkspace(),
       ]);
-      if (typesRes.data) setTypes(typesRes.data as SaunaType[]);
-      if (!previewEnabled) {
-        setInventory(invRes.inventory || []);
-        const core = await callAdmin({ action: "core_workspace" });
-        setCoreWorkspace(core?.workspace || null);
-      }
-      if (!previewEnabled) setCustomers((custRes.customers || []).map((c: any) => ({ id: c.id, name: c.name, email: c.email })));
-    } catch (e) {
-      console.error(e);
-      toast.error("Failed to load admin data.");
+      if (results.some(result => result.status === "rejected")) toast.error("Some admin data could not be loaded. Refresh or retry the affected section.");
     } finally {
       setLoading(false);
     }
-  }, [callAdmin]);
+  }, [callAdmin, loadCoreWorkspace]);
 
   const inventoryStateCommand=async(action:'booking_command'|'lifecycle_command',operation:string,record:Record<string,unknown>)=>{
     const {commandId,...fields}=record;const request={action,operation,commandId,record:fields};
@@ -777,7 +795,7 @@ const AdminReservations = () => {
           </div>
 
           <div className="mb-4 flex w-fit max-w-full overflow-x-auto rounded-md border border-border bg-card p-0.5">
-            {(previewEnabled || coreWorkspace) && <><Button variant={tab === "customers" ? "default" : "ghost"} size="sm" onClick={() => setTab("customers")}>Customers</Button><Button variant={tab === "rentals" ? "default" : "ghost"} size="sm" onClick={() => setTab("rentals")}>Rentals</Button></>}
+            <><Button variant={tab === "customers" ? "default" : "ghost"} size="sm" onClick={() => setTab("customers")}>Customers</Button><Button variant={tab === "rentals" ? "default" : "ghost"} size="sm" onClick={() => setTab("rentals")}>Rentals</Button></>
             <Button variant={tab === "dashboard" ? "default" : "ghost"} size="sm" onClick={() => setTab("dashboard")}>Dashboard</Button>
             <button
               type="button"
@@ -807,7 +825,13 @@ const AdminReservations = () => {
             <Button variant={tab === "state-machines" ? "default" : "ghost"} size="sm" onClick={() => setTab("state-machines")}>State machines</Button>
           </div>
 
-          {loading && <p className="text-muted-foreground">Loading…</p>}
+          {loading && !["customers", "rentals", "reservations"].includes(tab) && <p className="text-muted-foreground">Loading…</p>}
+          {["customers", "rentals", "reservations"].includes(tab) && !coreWorkspace && <div className="rounded-md border bg-card p-4">
+            {coreLoading ? <p role="status" className="text-sm text-muted-foreground">Loading customer and rental records…</p> : <>
+              <p role="alert" className="text-sm text-destructive">{coreError || "Customer and rental records are not available yet."}</p>
+              <Button className="mt-3" size="sm" variant="outline" onClick={() => { void loadCoreWorkspace().catch(() => {}); }}>Retry loading records</Button>
+            </>}
+          </div>}
 
           {!["dashboard", "customers", "rentals", "state-machines"].includes(tab) && !previewEnabled && <StripeStatusCard callAdmin={callAdmin} />}
 
