@@ -14,14 +14,14 @@ export function RevenueDashboard({ inventory, state }: { inventory: RevenueUnit[
   const [type, setType] = useState("all");
   const [includeFuture, setIncludeFuture] = useState(false);
   const months = Number(range);
-  const {series,futureIncluded,futureMissingDate,futureDateReview} = useMemo(() => revenueProjection(inventory, {months,type,today:pacificToday(),includeFuture,state:state||undefined}), [inventory,months,type,includeFuture,state]);
+  const {series,futureIncluded,futureMissingDate,futureDateReview,prepaidExcluded} = useMemo(() => revenueProjection(inventory, {months,type,today:pacificToday(),includeFuture,state:state||undefined}), [inventory,months,type,includeFuture,state]);
 
   return (
     <section aria-label="Guaranteed monthly revenue" className="py-4">
       <div className="flex flex-wrap items-end justify-between gap-5 mb-8">
         <div>
           <h2 className="text-xl font-semibold text-foreground">Guaranteed monthly revenue</h2>
-          <p className="text-sm text-muted-foreground mt-1">Current signed rental commitments and recorded CRM rent through its committed-until date. Excludes add-ons, sales and speculative renewals.</p>
+          <p className="text-sm text-muted-foreground mt-1">Current signed rental commitments and recorded CRM rent through its committed-until date. Excludes prepaid agreements, add-ons, sales and speculative renewals.</p>
         </div>
         <div className="flex flex-wrap gap-4">
           <div className="space-y-1.5">
@@ -51,6 +51,7 @@ export function RevenueDashboard({ inventory, state }: { inventory: RevenueUnit[
         {includeFuture&&futureDateReview>0&&<p role="status" className="text-xs text-amber-800">{futureDateReview} included bookings have installation dates that need rescheduling / review. Their revenue is projected using the recorded dates; bookings are not confirmed by this chart.</p>}
         {includeFuture&&futureMissingDate>0&&<p role="status" className="text-xs text-amber-800">{futureMissingDate} signed future contracts excluded because an installation date is missing. Set it in Bookings.</p>}
       </div>
+      {prepaidExcluded>0&&<p className="mb-4 text-xs text-muted-foreground">{prepaidExcluded} prepaid {prepaidExcluded===1?"agreement excluded":"agreements excluded"}: the initial term is billed upfront, so no further monthly rent is projected.</p>}
       <div className="h-[360px] w-full min-w-0" role="img" aria-label={`Guaranteed monthly rental revenue over ${months} months for ${type === "all" ? "all sauna types" : type}`}>
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={series} margin={{ top: 14, right: 20, left: 14, bottom: 8 }}>
@@ -62,7 +63,7 @@ export function RevenueDashboard({ inventory, state }: { inventory: RevenueUnit[
           </LineChart>
         </ResponsiveContainer>
       </div>
-      <p className="mt-3 text-xs text-muted-foreground">Each month includes a signed contract if its rental period overlaps that month. The inventory "Committed until" date overrides the contract term when set. Future contracts require a scheduled installation date in Bookings. Dates flagged for review are used for projections only.</p>
+      <p className="mt-3 text-xs text-muted-foreground">Each month includes a non-prepaid signed contract if its rental period overlaps that month. Prepaid agreements remain included in committed LTV, but not in this monthly-payment projection. The inventory "Committed until" date overrides the contract term when set. Future contracts require a scheduled installation date in Bookings. Dates flagged for review are used for projections only.</p>
     </section>
   );
 }

@@ -223,3 +223,9 @@ Contract API v27 preserves the v26 bundle and authentication outside this bounde
 Inventory’s current-customer column shows the buyer from the protected lifecycle sale record for sold saunas. Names also drive that column’s filtering and sorting. Sale buyers do not become active rental assignments. Owner/testing labels stored on inventory remain visible even without a customer booking. Existing sale, rental, placement and payment histories remain distinct.
 
 Typing a nonblank booking search selects All bookings, so fulfilled and canceled records appear alongside open bookings. Users can still explicitly select a state filter after searching. Regression tests cover closed-booking results, sale-buyer display (including archived profiles), unknown buyers and non-rental display labels. Owner-directed record corrections preserve the earlier title-transfer evidence and signed agreements; no accounting cash or payment record was created.
+
+### Prepaid agreements in monthly revenue — December 10, 2026
+
+Guaranteed monthly revenue excludes signed upfront-payment agreements from both current and optional future commitments. The inventory API's stored commercial terms and the copied workspace's signed agreement commercial terms share the same exclusion. A prepaid contract cannot fall through to the CRM rate. Normal monthly contracts, date overrides, sauna filters and missing-date safeguards retain their existing behavior. A count explains the prepaid agreements excluded from the displayed scope.
+
+This chart projects remaining monthly billing commitments, not amortized prepaid revenue. Original committed LTV, received cash, contract records and speculative-renewal exclusions remain unchanged. Regression tests cover current and future prepaid agreements, CRM fallback prevention, copied signed snapshots and preservation of ordinary monthly commitments.

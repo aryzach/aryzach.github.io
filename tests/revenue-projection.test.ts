@@ -44,3 +44,30 @@ test('signed bookings with date conflicts stay in the optional projection with a
  assert.equal(result.futureDateReview,1);assert.equal(result.futureIncluded,1);assert.equal(result.series[2].revenue,300);
  assert.equal(JSON.stringify(s),before);
 });
+
+test('prepaid current rent is excluded without falling back to CRM rent or extending into speculative renewals',()=>{
+ const monthly={...unit,id:'monthly',future_customer_id:null,current_customer_id:'monthly-renter',status:'Installed',install_date:'2026-09-01',minimum_term_ends:'2028-01-01',monthly_price:999,current_contract:{...contract,monthly_price:400,commitment_months:24}};
+ const paid={...monthly,id:'prepaid',current_customer_id:'prepaid-renter',current_contract:{...contract,monthly_price:200,commitment_months:24,commercial_terms:{choices:{pay_upfront_selected:true},initial_prepaid_recurring_cents:432000}}};
+ const before=JSON.stringify([paid,monthly]);
+ const result=revenueProjection([paid,monthly],{...options(),months:36,includeFuture:false});
+ assert.equal(result.prepaidExcluded,1);assert.equal(result.series[0].revenue,400);
+ assert.equal(result.series[20].revenue,0);assert.equal(JSON.stringify([paid,monthly]),before);
+});
+test('future prepaid agreements contribute no monthly revenue even when future contracts are enabled',()=>{
+ const paid={...unit,future_contract:{...contract,commercial_terms:{choices:{pay_upfront_selected:true}}}};
+ const result=revenueProjection([paid],options());
+ assert.deepEqual(result.series.map(p=>p.revenue),[0,0,0,0,0,0]);assert.equal(result.futureIncluded,0);assert.equal(result.prepaidExcluded,1);
+ assert.equal(revenueProjection([paid],{...options(),includeFuture:false}).prepaidExcluded,0);
+});
+test('copied signed commercial terms identify prepaid current and future agreements',()=>{
+ const s=workspace();s.lifecycle=emptyLifecycle();
+ s.lifecycle.rentals.push({id:'r',originating_reservation_id:'b',lifecycle_state:'planned',purpose:'rental'} as never);
+ s.lifecycle.agreements.push({id:'a',rental_id:'r',signing_state:'signed',signed_on:'2026-10-01',source_terms:{commercialTerms:{choices:{pay_upfront_selected:true},initial_prepaid_recurring_cents:432000}}} as never);
+ s.lifecycle.terms.push({id:'t',rental_id:'r',agreement_id:'a',state:'planned',base_monthly_cents:20000,minimum_months:24,currency:'USD'} as never);
+ assert.equal(revenueProjection([{...unit,future_contract:null}],options(s)).futureIncluded,0);
+ assert.equal(revenueProjection([{...unit,future_contract:null}],options(s)).prepaidExcluded,1);
+ const current={...unit,status:'Installed',current_customer_id:'b',future_customer_id:null,install_date:'2026-10-01',minimum_term_ends:'2028-10-01',monthly_price:999,current_contract:null,future_contract:null};
+ assert.equal(revenueProjection([current],options(s)).series[0].revenue,0);
+ s.lifecycle.agreements[0].source_terms={commercialTerms:{choices:{pay_upfront_selected:false},initial_prepaid_recurring_cents:0}};
+ assert.equal(revenueProjection([current],options(s)).series[0].revenue,200);
+});
