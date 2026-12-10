@@ -1,3 +1,4 @@
+import { inventoryCustomerName } from "@/lib/inventoryCustomer";
 import {inventoryAvailability} from '@/lib/inventoryAvailability';
 import {Dialog,DialogContent,DialogHeader,DialogTitle} from '@/components/ui/dialog';
 import {fleetEditable,incomingBookingConflicts} from '@/lib/incomingFleet';
@@ -633,7 +634,7 @@ const AdminReservations = () => {
     custody: inventoryLife(r).custody,
     condition: conditionLabel(inventoryLife(r).condition),
     booking_availability: bookingAvailability(r).label,
-    customer: r.current_customer || "",
+    customer: inventoryCustomerName(r, coreWorkspace),
     future_customer: r.future_customer || "",
     install: r.install_date || "",
     committed: r.minimum_term_ends || "",
@@ -1123,13 +1124,7 @@ const AdminReservations = () => {
                           </td>
                           {(['fleet','custody','condition','booking_availability'] as const).map(key=><td key={key} className="px-2 py-1.5 border-r border-border align-top"><span title={key==='booking_availability'?'Plan pickup and next availability for customer-held units. Incoming booking dates must follow inbound arrival.':undefined}>{key==='fleet'?<div><button type="button" aria-label={`Edit fleet for sauna ${r.unit_code}`} title="Edit fleet status" className="rounded-md text-left hover:ring-2 hover:ring-primary/40 focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-default" disabled={bulkBusy||!coreWorkspace||!fleetEditable({...coreWorkspace?.assets.find(a=>a.id===r.id),sourceStatus:r.status},!!r.current_customer_id)} onClick={()=>setFleetEditor(r.id)}><SaunaStateBadge value={rowValues(r)[key]}/><span className="ml-1 text-primary" aria-hidden="true">✎</span></button>{r.status==='Incoming'&&incomingBookingConflicts(coreWorkspace?.bookings||[],[r.id],String(r.available_date&&r.incoming_eta&&r.available_date>r.incoming_eta?r.available_date:r.incoming_eta||'')).length>0&&<button type="button" className="mt-1 block text-left text-[10px] font-medium text-amber-800 underline" onClick={()=>setTab('reservations')}>Install date needs review</button>}</div>:key==='custody'&&r.status==='Incoming'?<button type="button" aria-label={`Edit inbound date for sauna ${r.unit_code}`} disabled={bulkBusy} className="text-left" onClick={()=>setFleetEditor(r.id)}><SaunaStateBadge value="Inbound"/><span className="mt-1 block text-xs text-primary underline">{r.incoming_eta||'Set inbound date'} ✎</span></button>:key==='booking_availability'?<button type="button" title={bookingAvailability(r).reason} aria-label={`Edit booking availability for sauna ${r.unit_code}`} disabled={bulkBusy||(!r.current_customer_id&&r.status!=='Incoming')||r.status==='Sold'||!!r.retired_on||!coreWorkspace} className="text-left disabled:cursor-default" onClick={()=>setFleetEditor(r.id)}><SaunaStateBadge value={bookingAvailability(r).label}/>{(r.current_customer_id||r.status==='Incoming')&&<span className="ml-1 text-primary" aria-hidden="true">✎</span>}{r.planned_pickup_on&&<span className="mt-1 block text-xs text-muted-foreground">Planned pickup {r.planned_pickup_on}</span>}</button>:<SaunaStateBadge value={rowValues(r)[key]}/>}</span></td>)}
                           <td className="px-1 py-0.5 border-r border-border">
-                            <CustomerPickerCell
-                                readOnly
-                              value={r.current_customer_id}
-                              customers={customers}
-                              disabledIds={new Set([...currentAssignedIds].filter((id) => id !== r.current_customer_id))}
-                              onChange={(id) => updateCell(r.id, "current_customer_id", id)}
-                            />
+                            <span className="px-1 text-xs">{inventoryCustomerName(r, coreWorkspace) || "—"}</span>
                           </td>
                           <td className="px-1 py-0.5 border-r border-border">
                             <CustomerPickerCell
