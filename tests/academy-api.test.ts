@@ -175,6 +175,7 @@ test("checklist backend removes its key, isolates legacy data, changes password,
         readings: { "24.7:r5": true },
         questions: { "24.7:q28": true },
         notes: "Final exercise evidence",
+        completedOn: "2026-12-15",
       },
       version: 0,
     };
@@ -186,6 +187,7 @@ test("checklist backend removes its key, isolates legacy data, changes password,
       await call("snapshot", {}, token)
     ).body.state.entries.find((e: { id: string }) => e.id === finalEntry.id);
     assert.equal(persistedFinal.value.questions["24.7:q28"], true);
+    assert.equal(persistedFinal.value.completedOn, "2026-12-15");
     assert.equal((await call("tutor", {}, token)).status, 410);
     assert.equal((await call("evaluate", {}, token)).status, 410);
     const foundationEntry = {

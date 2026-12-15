@@ -33,3 +33,9 @@ The extension corrects the supplied NASA handbook URL (404) to NASA’s official
 The Module 23 Follow-Up Services URL returned 404; its reading uses UL’s official `follow-services` page. Original supplied URLs remain in the source documents.
 
 Local live preview now runs at `http://127.0.0.1:5174/learn-certify` with `CHOKIDAR_USEPOLLING=true`. The older server on 5173 serves stale transforms and cannot be stopped by this session; reuse the 5174 server.
+
+## Submodule completion dates
+
+Each of the 145 submodules has an independent Completed checkbox on its card and detail page. Checking records the browser's local calendar date; unchecking clears it, and a later completion records the new date. Existing reading/question checks and notes remain independent. Dates persist in the existing versioned private topic value and JSON backups; old records and backups without dates remain valid. The existing deployed API preserves this optional field without a database change. The mirrored validator also checks its date format for the next API release.
+
+Tests cover independent completion, clearing/rechecking, calendar-date preservation, backup compatibility, private API round trips, and stale-version rejection. Preview changes stay local and do not mark live study progress complete.

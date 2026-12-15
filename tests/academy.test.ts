@@ -9,6 +9,7 @@ import {
   entryId,
   parseBackup,
   validateValue,
+  setTopicCompletion,
   type Entry,
 } from "../src/academy/engine.ts";
 const foundations = JSON.parse(
@@ -366,4 +367,41 @@ test("completion preserves all prior topics and adds every received reading and 
       questions: { "11.11:q34": true },
     }),
   );
+});
+
+test("topic completion records the local date independently and survives backups", () => {
+  const value = { ...emptyValue(), notes: "Keep these notes" };
+  const done = setTopicCompletion(value, true, new Date(2026, 11, 15, 23, 59));
+  assert.equal(done.completedOn, "2026-12-15");
+  assert.deepEqual(done.readings, {});
+  assert.deepEqual(done.questions, {});
+  assert.equal(
+    setTopicCompletion(done, true, new Date(2026, 11, 16)).completedOn,
+    "2026-12-15",
+  );
+  const undone = setTopicCompletion(done, false);
+  assert.equal(undone.completedOn, null);
+  assert.equal(undone.notes, value.notes);
+  assert.equal(
+    setTopicCompletion(undone, true, new Date(2026, 11, 17)).completedOn,
+    "2026-12-17",
+  );
+  assert.deepEqual(
+    parseBackup(
+      JSON.stringify({
+        format: "sf-curriculum-explorer",
+        version: 1,
+        topics: [{ topic: "1.1", value: done }],
+      }),
+    )[0].value,
+    done,
+  );
+  assert.deepEqual(validateValue("1.1", value), value);
+  for (const completedOn of [
+    true,
+    "2026-02-30",
+    "2026-12-15T00:00:00Z",
+    "invalid",
+  ])
+    assert.throws(() => validateValue("1.1", { ...value, completedOn }));
 });

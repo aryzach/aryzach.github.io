@@ -61,10 +61,35 @@ test("curriculum navigation persists independent checks and notes locally withou
     w.eval(compiled.outputFiles[0].text);
     await flush(harness.mountAcademy);
     assert.match(d.body.textContent!, /1129/);
+    const complete = () =>
+      d.querySelector<HTMLInputElement>(
+        'input[aria-label="Mark topic 1.1 complete"]',
+      )!;
+    await flush(() => complete().click());
+    const savedCompletion = JSON.parse(
+      w.localStorage.getItem("sf-curriculum-explorer-preview-v1")!,
+    ).entries[0].value;
+    assert.match(savedCompletion.completedOn, /^\d{4}-\d{2}-\d{2}$/);
+    assert.deepEqual(savedCompletion.readings, {});
+    assert.deepEqual(savedCompletion.questions, {});
+    assert.equal(
+      d.querySelector("time")?.getAttribute("datetime"),
+      savedCompletion.completedOn,
+    );
     await click("How US Electrical Product Regulation Works");
-    assert.equal(d.querySelectorAll("input[type=checkbox]").length, 9);
+    assert.equal(
+      d.querySelectorAll("input[type=checkbox]:not([aria-label])").length,
+      9,
+    );
+    assert.equal(complete().checked, true);
+    await flush(() => complete().click());
+    assert.equal(d.querySelector("time"), null);
+    await flush(() => complete().click());
+
     await flush(() => {
-      d.querySelector<HTMLInputElement>("input[type=checkbox]")!.click();
+      d.querySelector<HTMLInputElement>(
+        "input[type=checkbox]:not([aria-label])",
+      )!.click();
     });
     let state = JSON.parse(
       w.localStorage.getItem("sf-curriculum-explorer-preview-v1")!,
@@ -106,9 +131,14 @@ test("curriculum navigation persists independent checks and notes locally withou
     await click("← Curriculum");
     await click("All sections");
     await click("Final engineering and certification deliverables");
-    assert.equal(d.querySelectorAll("input[type=checkbox]").length, 17);
+    assert.equal(
+      d.querySelectorAll("input[type=checkbox]:not([aria-label])").length,
+      17,
+    );
     await flush(() => {
-      d.querySelector<HTMLInputElement>("input[type=checkbox]")!.click();
+      d.querySelector<HTMLInputElement>(
+        "input[type=checkbox]:not([aria-label])",
+      )!.click();
     });
     const capstone = JSON.parse(
       w.localStorage.getItem("sf-curriculum-explorer-preview-v1")!,
@@ -142,14 +172,19 @@ test("curriculum navigation persists independent checks and notes locally withou
       /Certification Feasibility and Development Strategy Report/,
     );
     await click("Certification Economics and Product Development Strategy");
-    assert.equal(d.querySelectorAll("input[type=checkbox]").length, 33);
+    assert.equal(
+      d.querySelectorAll("input[type=checkbox]:not([aria-label])").length,
+      33,
+    );
     for (let i = 1; i <= 3; i++)
       assert.match(
         d.body.textContent!,
         new RegExp("Applied exercise " + i + ":"),
       );
     assert.match(d.body.textContent!, /Stage 7: Commercial deployment/);
-    const checks = d.querySelectorAll<HTMLInputElement>("input[type=checkbox]");
+    const checks = d.querySelectorAll<HTMLInputElement>(
+      "input[type=checkbox]:not([aria-label])",
+    );
     await flush(() => {
       checks[27].click();
     });
@@ -161,7 +196,10 @@ test("curriculum navigation persists independent checks and notes locally withou
     await click(
       "Residential Circuit Loading, Plug Configurations, and Installation Constraints",
     );
-    assert.equal(d.querySelectorAll("input[type=checkbox]").length, 20);
+    assert.equal(
+      d.querySelectorAll("input[type=checkbox]:not([aria-label])").length,
+      20,
+    );
     assert.match(
       d.body.textContent!,
       /Prepare an electrical feasibility matrix/,
@@ -171,7 +209,9 @@ test("curriculum navigation persists independent checks and notes locally withou
     await click("Fault-Tree Analysis");
     assert.match(d.body.textContent!, /Sauna heater continues generating heat/);
     await flush(() => {
-      d.querySelector<HTMLInputElement>("input[type=checkbox]")!.click();
+      d.querySelector<HTMLInputElement>(
+        "input[type=checkbox]:not([aria-label])",
+      )!.click();
     });
     const faultTree = JSON.parse(
       w.localStorage.getItem("sf-curriculum-explorer-preview-v1")!,
@@ -180,15 +220,21 @@ test("curriculum navigation persists independent checks and notes locally withou
     await click("All sections");
     await click("Heater-Only Versus Complete Sauna Certification");
     assert.ok(!d.body.textContent!.includes("supplied text ends early"));
-    assert.equal(d.querySelectorAll("input[type=checkbox]").length, 14);
+    assert.equal(
+      d.querySelectorAll("input[type=checkbox]:not([aria-label])").length,
+      14,
+    );
     await click("All sections");
     await click("Capstone: Preliminary High-Current DC Engineering Assessment");
-    assert.equal(d.querySelectorAll("input[type=checkbox]").length, 33);
+    assert.equal(
+      d.querySelectorAll("input[type=checkbox]:not([aria-label])").length,
+      33,
+    );
     assert.match(d.body.textContent!, /Required deliverables/);
     assert.match(d.body.textContent!, /Final mastery questions/);
     assert.match(d.body.textContent!, /Recommended next steps/);
     const finalChecks = d.querySelectorAll<HTMLInputElement>(
-      "input[type=checkbox]",
+      "input[type=checkbox]:not([aria-label])",
     );
     await flush(() => {
       finalChecks[0].click();

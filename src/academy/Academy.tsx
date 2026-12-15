@@ -7,6 +7,7 @@ import {
   entryId,
   parseBackup,
   valueFor,
+  setTopicCompletion,
   type Entry,
   type Value,
 } from "./engine";
@@ -146,6 +147,49 @@ export default function Academy() {
         {p.readings}/{p.readingTotal} readings · {p.questions}/{p.questionTotal}{" "}
         questions
       </span>
+    );
+  };
+  const completion = (t: Topic) => {
+    const completedOn = valueFor(entries, t.id).completedOn;
+    return (
+      <div className="ce-completion">
+        <label className="ce-check">
+          <input
+            type="checkbox"
+            aria-label={`Mark topic ${t.id} complete`}
+            disabled={busy}
+            checked={!!completedOn}
+            onChange={(e) => {
+              const checked = e.target.checked;
+              void run(async () => {
+                const value = valueFor(liveEntries.current, t.id);
+                await persist(
+                  t.id,
+                  setTopicCompletion(
+                    {
+                      ...value,
+                      notes:
+                        topicId === t.id && dirty.current ? draft : value.notes,
+                    },
+                    checked,
+                  ),
+                );
+                if (topicId === t.id) dirty.current = false;
+              });
+            }}
+          />
+          <span>Completed</span>
+        </label>
+        {completedOn && (
+          <time dateTime={completedOn}>
+            {new Date(completedOn + "T12:00:00").toLocaleDateString(undefined, {
+              year: "numeric",
+              month: "short",
+              day: "numeric",
+            })}
+          </time>
+        )}
+      </div>
     );
   };
   if (!signed || (activation && !ready))
@@ -511,6 +555,7 @@ export default function Academy() {
               <p className="ce-eyebrow">TOPIC {topic.id}</p>
               <h2>{topic.title}</h2>
               {progress([topic])}
+              {completion(topic)}
               {topic.incomplete && (
                 <p className="ce-notice">
                   This topic’s supplied text ends early. Additional content is
@@ -709,7 +754,8 @@ export default function Academy() {
             <>
               <aside className="ce-notice">
                 All 24 modules are included. Reading checks and question checks
-                track your self-assessed progress independently.
+                track your self-assessed progress independently. Mark each
+                submodule complete to save its completion date.
               </aside>
               {Array.from({ length: 24 }, (_, i) => String(i + 1))
                 .filter((id) => !sections.some((s) => s.id === id))
@@ -763,22 +809,24 @@ export default function Academy() {
                         {s.topics
                           .filter((t) => matches(t, search, s))
                           .map((t) => (
-                            <button
-                              className="ce-topic"
-                              key={t.id}
-                              disabled={busy}
-                              onClick={() => void navigate(s.id, t.id)}
-                            >
-                              <span>{t.id}</span>
-                              <div>
-                                <h3>{t.title}</h3>
-                                {progress([t])}
-                                {t.incomplete && (
-                                  <small>Continuation pending</small>
-                                )}
-                              </div>
-                              <span>→</span>
-                            </button>
+                            <div className="ce-topic-card" key={t.id}>
+                              <button
+                                className="ce-topic"
+                                disabled={busy}
+                                onClick={() => void navigate(s.id, t.id)}
+                              >
+                                <span>{t.id}</span>
+                                <div>
+                                  <h3>{t.title}</h3>
+                                  {progress([t])}
+                                  {t.incomplete && (
+                                    <small>Continuation pending</small>
+                                  )}
+                                </div>
+                                <span>→</span>
+                              </button>
+                              {completion(t)}
+                            </div>
                           ))}
                       </div>
                     )}

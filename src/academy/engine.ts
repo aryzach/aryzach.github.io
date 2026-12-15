@@ -3,6 +3,7 @@ export type Value = {
   readings: Record<string, boolean>;
   questions: Record<string, boolean>;
   notes: string;
+  completedOn?: string | null;
 };
 export type Entry = {
   id: string;
@@ -18,6 +19,18 @@ export const emptyValue = (): Value => ({
   notes: "",
 });
 export const entryId = (topic: string) => "explorer:" + topic;
+export function setTopicCompletion(
+  value: Value,
+  checked: boolean,
+  now = new Date(),
+): Value {
+  const date = [
+    now.getFullYear(),
+    String(now.getMonth() + 1).padStart(2, "0"),
+    String(now.getDate()).padStart(2, "0"),
+  ].join("-");
+  return { ...value, completedOn: checked ? value.completedOn || date : null };
+}
 export function valueFor(entries: Entry[], topic: string): Value {
   return entries.find((e) => e.id === entryId(topic))?.value || emptyValue();
 }
@@ -41,6 +54,14 @@ export function validateValue(topicId: string, input: unknown): Value {
   if (!t || !input || typeof input !== "object")
     throw Error("Unknown topic or invalid progress.");
   const v = input as Value;
+  if (
+    v.completedOn != null &&
+    (typeof v.completedOn !== "string" ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(v.completedOn) ||
+      !Number.isFinite(Date.parse(v.completedOn)) ||
+      new Date(v.completedOn).toISOString().slice(0, 10) !== v.completedOn)
+  )
+    throw Error("Invalid completion date.");
   if (
     typeof v.notes !== "string" ||
     v.notes.length > 30000 ||
