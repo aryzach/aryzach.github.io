@@ -72,6 +72,19 @@ serveWithMigrationPolicy(async (req) => {
 
   try {
     switch (action) {
+      case "list_hardware_applications": {
+        const before = payload.before ?? null, beforeId = payload.beforeId ?? null;
+        if ((before === null) !== (beforeId === null) || (before !== null && (typeof before !== "string" || before.length > 40 || !Number.isFinite(Date.parse(before)) || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(beforeId)))) return json({error: "Invalid application page."}, 400);
+        const {data,error} = await supabase.rpc("list_hardware_applications", {p_before: before, p_before_id: beforeId});
+        if(error) return json({error: "Unable to load applications."}, 500);
+        return new Response(JSON.stringify({applications:data}), {headers:{...corsHeaders,"Content-Type":"application/json","Cache-Control":"no-store"}});
+      }
+      case "get_hardware_application": {
+        if (typeof payload.id !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(payload.id)) return json({error: "Invalid application."},400);
+        const {data,error} = await supabase.rpc("get_hardware_application", {p_id:payload.id});
+        if(error) return json({error: "Unable to load application."},500);
+        return new Response(JSON.stringify({application:data}), {headers:{...corsHeaders,"Content-Type":"application/json","Cache-Control":"no-store"}});
+      }
       case "login":
         return json({ ok: true });
 

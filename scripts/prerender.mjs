@@ -11,6 +11,7 @@ const distDir = path.resolve(__dirname, '../dist');
 const routes = [
   '/',
   '/pricing',
+  '/careers/founding-hardware-engineer',
   ...pricingProductRoutes,
   '/how-it-works',
   '/how-it-started',

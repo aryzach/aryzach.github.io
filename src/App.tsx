@@ -1,3 +1,4 @@
+import FoundingHardwareEngineer from "./pages/FoundingHardwareEngineer";
 import AgreementPreview from "./pages/AgreementPreview";
 import { previewEnabled } from "./lib/runtime";
 import { Toaster } from "@/components/ui/toaster";
@@ -184,6 +185,7 @@ const App = () => (
           <Route path="/a2p-form-review" element={<A2PFormReview />} />
           <Route path="/traditional-sauna-specs" element={<TraditionalSaunaSpecs />} />
           <Route path="/careers/customer-operations-lead" element={<CustomerOperationsLead />} />
+          <Route path="/careers/founding-hardware-engineer" element={<FoundingHardwareEngineer />} />
           <Route path="/blog/chronic-pain-resources-sf" element={<ChronicPainResources />} />
           <Route path="/blog/landing/How-to-Fix-All-Your-Sleep-Issues-in-1-Day" element={<SleepIssuesLanding />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}

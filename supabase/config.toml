@@ -45,3 +45,7 @@ verify_jwt = false
 # Browser publishable keys are not JWTs; no business function is changed.
 [functions.academy-api]
 verify_jwt = false
+
+# Public write-only application intake; private reads use the password-verified admin API.
+[functions.hardware-application]
+verify_jwt = false

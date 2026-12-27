@@ -1,3 +1,4 @@
+import ApplicationsPanel from "@/components/admin/ApplicationsPanel";
 import { inventoryCustomerName } from "@/lib/inventoryCustomer";
 import {inventoryAvailability} from '@/lib/inventoryAvailability';
 import {Dialog,DialogContent,DialogHeader,DialogTitle} from '@/components/ui/dialog';
@@ -226,7 +227,7 @@ const AdminReservations = () => {
   const [coreError, setCoreError] = useState<string | null>(null);
   const [syncReview,setSyncReview]=useState<{customerId?:string;contactId?:string}|null>(null);
   const [coreWorkspace, setCoreWorkspace] = useState(() => previewEnabled ? readWorkspace() : null);
-  const [tab, setTab] = useState<"customers" | "rentals" | "dashboard" | "inventory" | "calendar" | "reservations" | "waitlist" | "agreements" | "state-machines">(() => new URLSearchParams(location.search).has("customerReservation") ? "customers" : new URLSearchParams(location.search).has("xero") ? "dashboard" : "inventory");
+  const [tab, setTab] = useState<"customers" | "rentals" | "dashboard" | "inventory" | "calendar" | "reservations" | "waitlist" | "agreements" | "state-machines" | "applications">(() => new URLSearchParams(location.search).has("customerReservation") ? "customers" : new URLSearchParams(location.search).has("xero") ? "dashboard" : "inventory");
   const [calMonth, setCalMonth] = useState<{ y: number; m: number }>(() => {
     const d = new Date();
     return { y: d.getFullYear(), m: d.getMonth() };
@@ -776,7 +777,7 @@ const AdminReservations = () => {
           <div className="flex items-center justify-between mb-6">
             <h1 className="text-3xl font-semibold text-foreground">Admin</h1>
             <div className="flex gap-2">
-              {!["dashboard", "customers", "rentals", "state-machines"].includes(tab) && <>
+              {!["dashboard", "customers", "rentals", "state-machines", "applications"].includes(tab) && <>
               <Button onClick={startDraft} disabled={previewEnabled || !!draft}>Add sauna</Button>
               <Button variant="outline" onClick={() => fileInputRef.current?.click()} disabled={previewEnabled || importing}>
                 {importing ? "Importing…" : "Import CSV"}
@@ -822,10 +823,11 @@ const AdminReservations = () => {
               className={`px-3 py-1.5 text-sm rounded ${tab === "agreements" ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}
               onClick={() => setTab("agreements")}
             >Agreements</button>
+            <Button variant={tab === "applications" ? "default" : "ghost"} size="sm" onClick={() => setTab("applications")}>Applications</Button>
             <Button variant={tab === "state-machines" ? "default" : "ghost"} size="sm" onClick={() => setTab("state-machines")}>State machines</Button>
           </div>
 
-          {loading && !["customers", "rentals", "reservations"].includes(tab) && <p className="text-muted-foreground">Loading…</p>}
+          {loading && !["customers", "rentals", "reservations", "applications"].includes(tab) && <p className="text-muted-foreground">Loading…</p>}
           {["customers", "rentals", "reservations"].includes(tab) && !coreWorkspace && <div className="rounded-md border bg-card p-4">
             {coreLoading ? <p role="status" className="text-sm text-muted-foreground">Loading customer and rental records…</p> : <>
               <p role="alert" className="text-sm text-destructive">{coreError || "Customer and rental records are not available yet."}</p>
@@ -833,7 +835,7 @@ const AdminReservations = () => {
             </>}
           </div>}
 
-          {!["dashboard", "customers", "rentals", "state-machines"].includes(tab) && !previewEnabled && <StripeStatusCard callAdmin={callAdmin} />}
+          {!["dashboard", "customers", "rentals", "state-machines", "applications"].includes(tab) && !previewEnabled && <StripeStatusCard callAdmin={callAdmin} />}
 
           {coreWorkspace && tab==='customers' && <XeroSyncPanel password={password} onSynced={refreshAfterSync} onReview={setSyncReview}/>}
           {coreWorkspace && syncReview && <XeroCustomerHistory state={coreWorkspace} customerId={syncReview.customerId||null} initialContactId={syncReview.contactId} initialView="payments" onClose={()=>setSyncReview(null)} onRead={previewEnabled?undefined:selection=>callAdmin({action:'xero_customer_history',...selection})} onLifecycle={async(operation,record)=>{const {commandId,...fields}=record;const request={action:'lifecycle_command',operation,commandId,record:fields};if(previewEnabled){const r=await fetch('/__local-lifecycle',{method:'POST',headers:{'content-type':'application/json','x-sf-local-records':'1'},body:JSON.stringify(request)});if(!r.ok)throw Error('Could not save local classification');}else await callAdmin(request);await refreshAfterSync();}}/>}
@@ -872,6 +874,8 @@ const AdminReservations = () => {
             }}/>
             {!previewEnabled&&<details className="mt-5"><summary className="cursor-pointer text-sm text-muted-foreground">Booking links & payment tools</summary><div className="mt-3"><ReservationsListPanel callAdmin={callAdmin}/></div></details>}
           </>}
+
+          {tab === "applications" && <ApplicationsPanel onRead={previewEnabled ? undefined : callAdmin} />}
 
           {tab === "state-machines" && <Suspense fallback={<p role="status">Loading state machines…</p>}><StateMachinesPanel /></Suspense>}
 
