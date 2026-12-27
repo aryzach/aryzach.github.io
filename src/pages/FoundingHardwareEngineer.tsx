@@ -10,7 +10,7 @@ export default function FoundingHardwareEngineer() {
   useSEO({
     title: "Founding Hardware Engineer — SF Sauna",
     description:
-      "Build the next generation of home sauna. Hands-on electrical and mechanical engineering in San Francisco and China. Salary + meaningful equity.",
+      "Build the next generation of home sauna. Hands-on electrical and mechanical engineering in San Francisco and China. $80–150k + 2–10% equity opportunity.",
     canonical:
       "https://www.sfsaunarental.com/careers/founding-hardware-engineer",
   });
@@ -105,8 +105,7 @@ export default function FoundingHardwareEngineer() {
           Build the next generation of home sauna.
         </p>
         <p className="mt-4 text-sm leading-relaxed text-[#66715e]">
-          San Francisco / China <span aria-hidden="true">|</span> Full-time{" "}
-          <span aria-hidden="true">|</span> Salary + meaningful equity
+          San Francisco / China | $80–150k + 2–10% equity opportunity
         </p>
 
         <section
