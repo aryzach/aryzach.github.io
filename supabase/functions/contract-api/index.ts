@@ -1,4 +1,4 @@
-import { FEBRUARY_INSTALLATION, installationOffer, installationLabel, installationOfferError } from "../_shared/installationOffers.ts";
+import { MARCH_INSTALLATION, installationOffer, installationLabel, installationOfferError } from "../_shared/installationOffers.ts";
 import { signatureNamesMatch } from "../_shared/signatureName.ts";
 import { approvedMonthlyRate, RENTAL_RATE_REVISION, limitedRentalFamily, isInfraredRental, currentRentalTier } from "../_shared/currentRentalRates.ts";
 import { SERVICE_FEE_POLICY_VERSION, DELIVERY_DISTANCE_NOTE } from "../_shared/serviceFeePolicy.ts";
@@ -226,9 +226,9 @@ serveWithMigrationPolicy(async (req) => {
           customOptions?.find((o) => Number(o?.months) === months) ??
           null;
         const timedOffer = installationOffer(saunaInfo.id, months, requestedVariant);
-        if (requestedVariant === FEBRUARY_INSTALLATION && !timedOffer) return json({error: "Choose a valid February installation term."}, 400);
-        if (requestedVariant && requestedVariant !== FEBRUARY_INSTALLATION && (matchedOption as any)?.variant !== requestedVariant) return json({error: "Choose a valid pricing option."}, 400);
-        const selectedVariant = requestedVariant === FEBRUARY_INSTALLATION ? requestedVariant : (matchedOption as any)?.variant ?? null;
+        if (requestedVariant === MARCH_INSTALLATION && !timedOffer) return json({error: "Choose a valid March installation term."}, 400);
+        if (requestedVariant && requestedVariant !== MARCH_INSTALLATION && (matchedOption as any)?.variant !== requestedVariant) return json({error: "Choose a valid pricing option."}, 400);
+        const selectedVariant = requestedVariant === MARCH_INSTALLATION ? requestedVariant : (matchedOption as any)?.variant ?? null;
         if (customOptions?.length && !timedOffer) {
           if (!matchedOption) {
             return json({ error: "Please choose an initial commitment length." }, 400);
@@ -464,6 +464,14 @@ serveWithMigrationPolicy(async (req) => {
         if (contract.status === "Replacement Required" || contract.rental_summary_snapshot?.service_fee_policy_version !== SERVICE_FEE_POLICY_VERSION || contract.rental_summary_snapshot?.rental_rate_revision !== RENTAL_RATE_REVISION) {
           return json({ error: "Rental pricing or delivery and access terms have changed. Please reopen and regenerate the agreement, then review it before signing." }, 400);
         }
+
+        const timingError = installationOfferError(
+          contract.rental_summary_snapshot?.sauna_type_id ?? "",
+          Number(contract.commitment_months),
+          contract.rental_summary_snapshot?.pricing_variant ?? null,
+          contract.preferred_installation_date ?? "",
+        );
+        if (timingError) return json({error: `${timingError} Please regenerate and review the agreement before signing.`}, 400);
 
         const traditional = getSaunaTypeInfo(contract.rental_summary_snapshot?.sauna_type_id)?.family === "traditional" || /traditional/i.test(contract.sauna_type ?? "");
         const requiredDeposit = getSecurityDeposit(contract.rental_summary_snapshot?.sauna_type_id || "indoor_traditional_standard");

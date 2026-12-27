@@ -2,18 +2,18 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {PGlite} from '@electric-sql/pglite';
-import {installationOffer,installationOfferError,FEBRUARY_INSTALLATION} from '../supabase/functions/_shared/installationOffers.ts';
+import {installationOffer,installationOfferError,MARCH_INSTALLATION} from '../supabase/functions/_shared/installationOffers.ts';
 import {getMonthlyPrice,getInstallFee} from '../supabase/functions/_shared/pricing.ts';
-test('36 month normal and February tiers cover standard traditional families without adding infrared offers',()=>{
+test('36 month normal and March tiers cover standard traditional families without adding infrared offers',()=>{
  for(const id of ['indoor_traditional_standard','outdoor_traditional_standard']) {
  assert.deepEqual(installationOffer(id,36,null),{monthly:300,installFee:0});
  assert.equal(getMonthlyPrice(id,36),300);assert.equal(getInstallFee(id,36),0);
- assert.deepEqual(installationOffer(id,12,FEBRUARY_INSTALLATION),{monthly:400,installFee:0});
- assert.deepEqual(installationOffer(id,24,FEBRUARY_INSTALLATION),{monthly:300,installFee:0});
- assert.equal(installationOfferError(id,24,FEBRUARY_INSTALLATION,'2027-02-28'),null);
+ assert.deepEqual(installationOffer(id,12,MARCH_INSTALLATION),{monthly:400,installFee:0});
+ assert.deepEqual(installationOffer(id,24,MARCH_INSTALLATION),{monthly:300,installFee:0});
+ assert.equal(installationOfferError(id,24,MARCH_INSTALLATION,'2027-03-31'),null);
  }
  assert.equal(getMonthlyPrice('indoor_infrared_standard',36),null);
- assert.equal(installationOffer('outdoor_infrared_standard',12,FEBRUARY_INSTALLATION),null);
+ assert.equal(installationOffer('outdoor_infrared_standard',12,MARCH_INSTALLATION),null);
 });
 test('pricing migration adds four 36-month tiers without replacing normal or infrared pricing',async()=>{
  const db=new PGlite();try{
@@ -38,4 +38,10 @@ test('family migration leaves only requested terms and prices while preserving s
  assert.ok(family.every(r=>r.install_fee===0));
  }
  }finally{await db.close();}
+});
+
+test('March includes all 31 days and rejects February, April and invalid dates',()=>{
+ for(const day of ['01','28','29','30','31']) assert.equal(installationOfferError('indoor_traditional_standard',12,MARCH_INSTALLATION,`2027-03-${day}`),null);
+ for(const date of ['2027-02-28','2027-04-01','2027-03-00','2027-03-32']) assert.ok(installationOfferError('indoor_traditional_standard',12,MARCH_INSTALLATION,date));
+ assert.match(installationOfferError('indoor_traditional_standard',12,'february_2027','2027-02-15')!,/replaced/);
 });

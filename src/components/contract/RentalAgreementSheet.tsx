@@ -1,4 +1,4 @@
-import { FEBRUARY_INSTALLATION, FAST_INSTALLATION_LABEL, FEBRUARY_INSTALLATION_LABEL, installationOffer, installationLabel, installationOfferError } from "../../../supabase/functions/_shared/installationOffers.ts";
+import { MARCH_INSTALLATION, FAST_INSTALLATION_LABEL, MARCH_INSTALLATION_LABEL, installationOffer, installationLabel, installationOfferError } from "../../../supabase/functions/_shared/installationOffers.ts";
 import { signatureNamesMatch } from "../../../supabase/functions/_shared/signatureName.ts";
 import { approvedMonthlyRate, RENTAL_RATE_REVISION, limitedRentalFamily, isInfraredRental, currentRentalTier } from "../../../supabase/functions/_shared/currentRentalRates.ts";
 import { SERVICE_FEE_POLICY_VERSION } from "../../../supabase/functions/_shared/serviceFeePolicy.ts";
@@ -517,7 +517,7 @@ const ConfigureStep = ({
           const opt = findOption(customOptions, month, null);
           return {months: month, variant: null, monthly: installationOffer(form.sauna_type, month, null)?.monthly ?? opt?.monthly ?? getMonthlyPrice(form.sauna_type, month, policyVersion, frozenPricing), installFee: installationOffer(form.sauna_type, month, null)?.installFee ?? opt?.installFee ?? getInstallFee(form.sauna_type, month, policyVersion, frozenPricing)};
         }) },
-        { variant: FEBRUARY_INSTALLATION, label: FEBRUARY_INSTALLATION_LABEL, options: [12,24].map(month => ({months: month, variant: FEBRUARY_INSTALLATION, ...installationOffer(form.sauna_type, month, FEBRUARY_INSTALLATION)!})) },
+        { variant: MARCH_INSTALLATION, label: MARCH_INSTALLATION_LABEL, options: [12,24].map(month => ({months: month, variant: MARCH_INSTALLATION, ...installationOffer(form.sauna_type, month, MARCH_INSTALLATION)!})) },
       ];
     }
     if (limitedRentalFamily(form.sauna_type) || !customOptions?.length) return null;
@@ -573,7 +573,7 @@ const ConfigureStep = ({
           </Field>
         </div>
         <Field label="Preferred installation date">
-          <Input type="date" min={form.pricing_variant === FEBRUARY_INSTALLATION ? "2027-02-01" : undefined} max={form.pricing_variant === FEBRUARY_INSTALLATION ? "2027-02-28" : undefined} value={form.preferred_installation_date} onChange={(e) => set("preferred_installation_date", e.target.value)} />
+          <Input type="date" min={form.pricing_variant === MARCH_INSTALLATION ? "2027-03-01" : undefined} max={form.pricing_variant === MARCH_INSTALLATION ? "2027-03-31" : undefined} value={form.preferred_installation_date} onChange={(e) => set("preferred_installation_date", e.target.value)} />
         </Field>
       </Section>
 
@@ -602,7 +602,7 @@ const ConfigureStep = ({
             <div className="space-y-4">
               {variantGroups.map((g) => (
                 <div key={g.variant ?? "standard"}>
-                  <p className="text-sm font-medium mb-2">{g.label}</p>{g.variant === FEBRUARY_INSTALLATION && <p className="mb-2 text-sm text-muted-foreground">February 2027 · Free installation</p>}
+                  <p className="text-sm font-medium mb-2">{g.label}</p>{g.variant === MARCH_INSTALLATION && <p className="mb-2 text-sm text-muted-foreground">March 2027 · Free installation</p>}
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
                     {g.options.map((o) => {
                       const active =
@@ -618,8 +618,8 @@ const ConfigureStep = ({
                           onClick={() => {
                             set("commitment_months", o.months);
                             set("pricing_variant", o.variant ?? null);
-                            if (o.variant === FEBRUARY_INSTALLATION && !form.preferred_installation_date.startsWith("2027-02-")) set("preferred_installation_date", "2027-02-01");
-                            if (o.variant !== FEBRUARY_INSTALLATION && form.pricing_variant === FEBRUARY_INSTALLATION) set("preferred_installation_date", "");
+                            if (o.variant === MARCH_INSTALLATION && !form.preferred_installation_date.startsWith("2027-03-")) set("preferred_installation_date", "2027-03-01");
+                            if (o.variant !== MARCH_INSTALLATION && form.pricing_variant === MARCH_INSTALLATION) set("preferred_installation_date", "");
                           }}
                         />
                       );

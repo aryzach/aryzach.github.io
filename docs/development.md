@@ -239,3 +239,9 @@ Customers, Rentals and Bookings show a records-loading state while their workspa
 ### Booking contact search
 
 Bookings search includes the linked customer's email and phone, using exact customer IDs from the protected workspace, including archived customers with retained bookings. Matching ignores email case and surrounding whitespace; phone searches accept formatted or digits-only numbers and partial numbers. Name, sauna, address and booking-ID searches remain available. A nonblank search still defaults to All bookings; an explicitly chosen state filter still applies. No public reads or backend changes are needed.
+
+### March installation offers
+
+The owner moved the unsigned traditional February offer to March 2027. The new `march_2027` option retains 12 months at $400/month or 24 months at $300/month with free installation. Configuration, date bounds, generated summaries and server validation require March 1–31. Older February requests and unsigned summaries must be regenerated before signing; signed agreements keep their original snapshots and documents.
+
+Contract API v28 patches only the offer and signature timing validation in the deployed v27 bundle, retaining its existing authentication and other behavior. No schema or stored booking/contract changes were needed: no saved unsigned February choices or custom February options existed. All 25 signed historical records (including voided signed records) retained checksum `7d8e39200b279440e34c377e14614415`. All 249 tests, typecheck, safety lint and preview build passed; isolated tests also exercised the exact patched deployment bundle. The in-app preview verified the March label, $400 twelve-month rate, free installation and March 1–31 date window.
