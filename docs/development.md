@@ -235,3 +235,7 @@ This chart projects remaining monthly billing commitments, not amortized prepaid
 Customers and Rentals are visible immediately after admin authentication. Previously their buttons were conditional on the core workspace response, which started only after inventory/type/customer-list reads completed. Independent reads now start together, publish each successful result as it arrives, and settle independently so an inventory failure does not suppress customer/rental records. Admin API collection reads use the existing bounded request helper.
 
 Customers, Rentals and Bookings show a records-loading state while their workspace is pending. If that read fails, the tabs stay visible and a retry reloads only the workspace. Tests exercise the authenticated page with deliberately deferred inventory/core responses and a failed-then-retried core read. Authentication and protected-data boundaries remain unchanged.
+
+### Booking contact search
+
+Bookings search includes the linked customer's email and phone, using exact customer IDs from the protected workspace, including archived customers with retained bookings. Matching ignores email case and surrounding whitespace; phone searches accept formatted or digits-only numbers and partial numbers. Name, sauna, address and booking-ID searches remain available. A nonblank search still defaults to All bookings; an explicitly chosen state filter still applies. No public reads or backend changes are needed.
