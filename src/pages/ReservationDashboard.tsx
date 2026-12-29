@@ -41,6 +41,7 @@ interface Reservation {
   city: string | null;
   reservation_status: string;
   booking_state?: string;
+  booking_install_on?: string | null;
   booking_confirmation_mode?: string;
   payment_status: string;
   consult_status: string;
@@ -480,13 +481,14 @@ const ReservationDashboard = () => {
                 <CardContent className="text-sm space-y-1.5">
                   <Detail label="Name" value={`${reservation.first_name} ${reservation.last_name}`} />
                   <Detail label="Sauna type" value={saunaTypeLabel(reservation.sauna_type_id)} />
+                  {reservation.booking_state === "confirmed" && reservation.booking_install_on && <Detail label="Confirmed installation date" value={formatDatePretty(reservation.booking_install_on)} />}
                   <Detail
                     label={installation.source === "signed" ? "Preferred date in signed agreement" : "Preferred installation date"}
                     value={installation.date
                       ? formatDatePretty(installation.date)
                       : "Not yet selected"}
                   />
-                  {installation.conflict && <p role="status" className="pt-2 text-sm text-amber-800">The incoming sauna is available from {formatDatePretty(installation.earliest!)}. Your preferred date needs to be reconfirmed; installation is not yet scheduled.</p>}
+                  {installation.conflict && reservation.booking_state !== "confirmed" && <p role="status" className="pt-2 text-sm text-amber-800">The incoming sauna is available from {formatDatePretty(installation.earliest!)}. Your preferred date needs to be reconfirmed; installation is not yet scheduled.</p>}
                   <div className="flex items-center justify-between gap-4 pt-2">
                     <span className="text-muted-foreground">Sauna hold status</span>
                     <span
