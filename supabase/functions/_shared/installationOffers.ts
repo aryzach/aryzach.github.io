@@ -23,6 +23,6 @@ export function installationOfferError(type: string, months: number, variant: st
   if (variant === "february_2027") return "The February installation offer has been replaced. Choose March installation and regenerate the agreement.";
   if (variant !== MARCH_INSTALLATION) return null;
   if (!installationOffer(type, months, variant)) return "Choose a valid March installation term.";
-  if (!/^2027-03-(0[1-9]|1[0-9]|2[0-9]|3[01])$/.test(date)) return "March pricing requires an installation date in March 2027.";
+  if (!/^2027-03-(2[1-9]|3[01])$/.test(date)) return "March pricing requires installation March 21–31, 2027, after the incoming batch arrives.";
   return null;
 }

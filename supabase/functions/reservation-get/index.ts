@@ -125,7 +125,7 @@ serveWithMigrationPolicy(async (req) => {
       const { data: rtype } = await supabase
         .from("sauna_types").select("style, model_key, location")
         .eq("id", reservation.sauna_type_id).maybeSingle();
-      const invModel = ["v1_fir_cedar", "v2_cedar"].includes(inv.model_key) ? "standard" : inv.model_key;
+      const invModel = ["v1_fir_cedar", "v2_cedar", "v3"].includes(inv.model_key) ? "standard" : inv.model_key;
       const typeMatches = inv.sauna_type_id === reservation.sauna_type_id || (!!rtype &&
         inv.style === rtype.style && invModel === rtype.model_key &&
         (inv.locations ?? []).includes(rtype.location));

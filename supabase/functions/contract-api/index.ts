@@ -602,7 +602,7 @@ serveWithMigrationPolicy(async (req) => {
 
         try {
           const snap = (updated?.rental_summary_snapshot ?? contract.rental_summary_snapshot ?? {}) as any;
-          await syncSaunaAfterContract(supabase, reservation.id, snap.sauna_type_id ?? null);
+          await syncSaunaAfterContract(supabase, reservation.id, snap.sauna_type_id ?? null, { contractId: updated?.id ?? contract.id, pricingVariant: snap.pricing_variant ?? null });
         } catch (e) {
           console.error("post-sign sauna sync failed:", e);
         }

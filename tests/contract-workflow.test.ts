@@ -176,7 +176,7 @@ test('actual signature handler accepts keyboard spacing while retaining the ente
 
 
 test('traditional installation offers save exact prices, windows and totals without trusting client amounts', async()=>{
- for(const [months,variant,monthly,date] of [[36,null,300,'2026-11-24'],[12,installationOffers.MARCH_INSTALLATION,400,'2027-03-15'],[24,installationOffers.MARCH_INSTALLATION,300,'2027-03-31']] as const){
+ for(const [months,variant,monthly,date] of [[36,null,300,'2026-11-24'],[12,installationOffers.MARCH_INSTALLATION,400,'2027-03-21'],[24,installationOffers.MARCH_INSTALLATION,300,'2027-03-31']] as const){
   const h=harness(2,null,{allowed_commitment_months:[6],custom_pricing_options:[{months:6,monthly_price:600,install_fee:500}]});
   const res=await h.call({...draft,commitment_months:months,pricing_variant:variant,preferred_installation_date:date,pay_upfront_selected:false,monthly_price:1});
   assert.equal(res.status,200,JSON.stringify(res.body));
@@ -190,7 +190,7 @@ test('traditional installation offers save exact prices, windows and totals with
 });
 test('invalid March windows, terms and sauna families are rejected before any writes',async()=>{
  for(const override of [{preferred_installation_date:'2027-01-31'},{preferred_installation_date:'2027-04-01'},{preferred_installation_date:'2027-03-32'},{commitment_months:36},{sauna_type:'indoor_infrared_standard'}]){
- const h=harness();const res=await h.call({...draft,pricing_variant:installationOffers.MARCH_INSTALLATION,preferred_installation_date:'2027-03-15',...override});
+ const h=harness();const res=await h.call({...draft,pricing_variant:installationOffers.MARCH_INSTALLATION,preferred_installation_date:'2027-03-21',...override});
  assert.equal(res.status,400); assert.deepEqual(h.writes,[]);
  }
 });

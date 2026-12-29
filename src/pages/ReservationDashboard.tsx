@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Banknote, Calendar, Check, Circle, Copy, ExternalLink, Eye, FileText, Loader2, Pencil, RefreshCw, Upload, Video } from "lucide-react";
 import { RentalAgreementSheet } from "@/components/contract/RentalAgreementSheet";
+import { installationPreference } from "@/lib/installationPreference";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useSEO } from "@/hooks/useSEO";
@@ -95,6 +96,7 @@ const ReservationDashboard = () => {
   const [idPhoto, setIdPhoto] = useState<{ url: string; name: string } | null>(null);
   const [agreementOpen, setAgreementOpen] = useState(false);
   const [contractStatus, setContractStatus] = useState<string | null>(null);
+  const [contractPreference, setContractPreference] = useState<{status:string;date:string|null;variant:string|null}|null>(null);
   const [stripeBaseLink, setStripeBaseLink] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
@@ -154,6 +156,7 @@ const ReservationDashboard = () => {
         body: { action: "get", id, token },
       });
       setContractStatus(data?.contract?.status ?? "Not Started");
+      setContractPreference(data?.contract ? {status:data.contract.status,date:data.contract.preferred_installation_date??null,variant:data.contract.rental_summary_snapshot?.pricing_variant??null}:null);
     } catch { /* non-fatal */ }
   }, [id, token]);
 
@@ -327,6 +330,7 @@ const ReservationDashboard = () => {
   const installStatus = reservation?.installation_status ?? "Not Scheduled";
   const installScheduled = installStatus === "Scheduled" || installStatus === "Complete";
   const contractSigned = contractStatus === "Signed";
+  const installation = installationPreference(reservation?.preferred_install_at??null,contractPreference,assignedSauna?.available_date);
   const idComplete = reservation?.id_status === "Complete";
   const consultScheduled =
     reservation?.consult_status === "Scheduled" || reservation?.consult_status === "Complete";
@@ -477,11 +481,12 @@ const ReservationDashboard = () => {
                   <Detail label="Name" value={`${reservation.first_name} ${reservation.last_name}`} />
                   <Detail label="Sauna type" value={saunaTypeLabel(reservation.sauna_type_id)} />
                   <Detail
-                    label="Preferred installation date"
-                    value={reservation.preferred_install_at
-                      ? formatDatePretty(reservation.preferred_install_at.slice(0, 10))
+                    label={installation.source === "signed" ? "Preferred date in signed agreement" : "Preferred installation date"}
+                    value={installation.date
+                      ? formatDatePretty(installation.date)
                       : "Not yet selected"}
                   />
+                  {installation.conflict && <p role="status" className="pt-2 text-sm text-amber-800">The incoming sauna is available from {formatDatePretty(installation.earliest!)}. Your preferred date needs to be reconfirmed; installation is not yet scheduled.</p>}
                   <div className="flex items-center justify-between gap-4 pt-2">
                     <span className="text-muted-foreground">Sauna hold status</span>
                     <span

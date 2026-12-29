@@ -40,8 +40,8 @@ test('family migration leaves only requested terms and prices while preserving s
  }finally{await db.close();}
 });
 
-test('March includes all 31 days and rejects February, April and invalid dates',()=>{
- for(const day of ['01','28','29','30','31']) assert.equal(installationOfferError('indoor_traditional_standard',12,MARCH_INSTALLATION,`2027-03-${day}`),null);
- for(const date of ['2027-02-28','2027-04-01','2027-03-00','2027-03-32']) assert.ok(installationOfferError('indoor_traditional_standard',12,MARCH_INSTALLATION,date));
+test('March starts after batch arrival and rejects earlier or invalid dates',()=>{
+ for(const day of ['21','28','29','30','31']) assert.equal(installationOfferError('indoor_traditional_standard',12,MARCH_INSTALLATION,`2027-03-${day}`),null);
+ for(const date of ['2027-03-01','2027-03-20','2027-02-28','2027-04-01','2027-03-00','2027-03-32']) assert.ok(installationOfferError('indoor_traditional_standard',12,MARCH_INSTALLATION,date));
  assert.match(installationOfferError('indoor_traditional_standard',12,'february_2027','2027-02-15')!,/replaced/);
 });

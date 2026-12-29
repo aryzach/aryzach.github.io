@@ -2,7 +2,7 @@
 //
 // Rules:
 // - A reservation is always assigned to the sauna of its type that becomes
-//   available the soonest.
+//   available the soonest with a valid inbound or return plan.
 // - The reservation always lands in the FUTURE customer columns.
 // - The CURRENT customer columns are never written by automation; they are
 //   admin-managed only.
@@ -65,6 +65,9 @@ export async function assignSoonestSauna(
     .filter((c: any) => !c.retired_on && !["Sold", "Pre-sold", "Maintenance", "Cancelled", "Refunded"].includes(c.status) && !["inspection","maintenance"].includes(c.condition_state))
     // Must either be available now or have a known availability date.
     .filter((c: any) => c.status === "Available" || c.available_date)
+    // Occupied units need a real return plan; a stale legacy date is insufficient.
+    .filter((c: any) => !c.current_customer_id || (c.planned_pickup_on && c.available_date >= c.planned_pickup_on))
+    .filter((c: any) => c.status !== "Incoming" || (c.incoming_eta && c.available_date > c.incoming_eta))
     // Don't double-book the same reservation onto two units.
     .filter((c: any) => c.current_customer_id !== reservation.id)
     .sort((a: any, b: any) => {
@@ -151,7 +154,14 @@ export async function syncSaunaAfterContract(
   supabase: Client,
   reservationId: string,
   contractSaunaTypeId: string | null,
+  signedOffer?: { contractId: string; pricingVariant: string | null },
 ) {
+  if (signedOffer?.pricingVariant === "march_2027") {
+    const { data, error } = await supabase.rpc("assign_signed_march_sauna", { p_contract_id: signedOffer.contractId });
+    if (error) throw error;
+    if (data?.reason === "manual_assignment_conflict") console.error("March contract needs owner review: explicit allocation conflicts with incoming batch", reservationId);
+    return;
+  }
   const { data: reservation } = await supabase
     .from("reservations").select("*").eq("id", reservationId).maybeSingle();
   if (!reservation) return;

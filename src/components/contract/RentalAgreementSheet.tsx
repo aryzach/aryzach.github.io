@@ -573,7 +573,7 @@ const ConfigureStep = ({
           </Field>
         </div>
         <Field label="Preferred installation date">
-          <Input type="date" min={form.pricing_variant === MARCH_INSTALLATION ? "2027-03-01" : undefined} max={form.pricing_variant === MARCH_INSTALLATION ? "2027-03-31" : undefined} value={form.preferred_installation_date} onChange={(e) => set("preferred_installation_date", e.target.value)} />
+          <Input type="date" min={form.pricing_variant === MARCH_INSTALLATION ? "2027-03-21" : undefined} max={form.pricing_variant === MARCH_INSTALLATION ? "2027-03-31" : undefined} value={form.preferred_installation_date} onChange={(e) => set("preferred_installation_date", e.target.value)} />
         </Field>
       </Section>
 
@@ -602,7 +602,7 @@ const ConfigureStep = ({
             <div className="space-y-4">
               {variantGroups.map((g) => (
                 <div key={g.variant ?? "standard"}>
-                  <p className="text-sm font-medium mb-2">{g.label}</p>{g.variant === MARCH_INSTALLATION && <p className="mb-2 text-sm text-muted-foreground">March 2027 · Free installation</p>}
+                  <p className="text-sm font-medium mb-2">{g.label}</p>{g.variant === MARCH_INSTALLATION && <p className="mb-2 text-sm text-muted-foreground">March 21–31, 2027 · Incoming V3 batch · Free installation</p>}
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
                     {g.options.map((o) => {
                       const active =
@@ -618,7 +618,7 @@ const ConfigureStep = ({
                           onClick={() => {
                             set("commitment_months", o.months);
                             set("pricing_variant", o.variant ?? null);
-                            if (o.variant === MARCH_INSTALLATION && !form.preferred_installation_date.startsWith("2027-03-")) set("preferred_installation_date", "2027-03-01");
+                            if (o.variant === MARCH_INSTALLATION && (form.preferred_installation_date < "2027-03-21" || form.preferred_installation_date > "2027-03-31")) set("preferred_installation_date", "2027-03-21");
                             if (o.variant !== MARCH_INSTALLATION && form.pricing_variant === MARCH_INSTALLATION) set("preferred_installation_date", "");
                           }}
                         />
