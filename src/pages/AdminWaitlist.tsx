@@ -20,7 +20,7 @@ interface WaitlistEntry {
   created_at: string;
 }
 
-const waitlistType=(r:WaitlistEntry)=>`${saunaTypeLabel(r.sauna_type_id)}${r.requested_model_key==='v1_fir_cedar'?' · v1 (Fir/Cedar)':r.requested_model_key==='v2_cedar'?' · v2 (Cedar)':''}`;
+const waitlistType=(r:WaitlistEntry)=>`${saunaTypeLabel(r.sauna_type_id)}${r.requested_model_key==='v1_fir_cedar'?' · v1 (Fir/Cedar)':r.requested_model_key==='v2_cedar'?' · v2 (Cedar)':r.requested_model_key==='v3'?' · v3':''}`;
 
 const STATUSES = ["Open", "Contacted", "Converted", "Closed"] as const;
 

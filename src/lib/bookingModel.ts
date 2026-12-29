@@ -6,7 +6,7 @@ export interface Booking {
  readiness:{agreement:boolean;deposit:boolean;photoId:boolean;numberedUnit:boolean;date:boolean};rentalId:string|null;rentalState:string|null;purpose:'rental'|'purchase';createdAt:string;holdDeadline:string|null;installAddress:string|null;
 }
 export function bookingTypeLabel(booking:Booking):string {
- return `${booking.saunaType||'Type unknown'}${booking.requestedModelKey==='v1_fir_cedar'?' · v1 (Fir/Cedar)':booking.requestedModelKey==='v2_cedar'?' · v2 (Cedar)':''}`;
+ return `${booking.saunaType||'Type unknown'}${booking.requestedModelKey==='v1_fir_cedar'?' · v1 (Fir/Cedar)':booking.requestedModelKey==='v2_cedar'?' · v2 (Cedar)':booking.requestedModelKey==='v3'?' · v3':''}`;
 }
 export function bookingMatchesSearch(booking:Booking, query:string, customer?:{name?:string;email?:string;phone?:string}):boolean {
  const search=query.trim().toLowerCase();

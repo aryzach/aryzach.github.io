@@ -47,9 +47,9 @@ export async function assignSoonestSauna(
     .maybeSingle();
   if (!type) return { sauna: null, reason: "unknown_type" };
 
-  // v1 (Fir/Cedar) and v2 (Cedar) units are physical builds of the standard model.
+  // v1 (Fir/Cedar), v2 (Cedar) and v3 units are physical builds of the standard model.
   const modelKeys = type.model_key === "standard"
-    ? ["standard", "v1_fir_cedar", "v2_cedar"]
+    ? ["standard", "v1_fir_cedar", "v2_cedar", "v3"]
     : [type.model_key];
 
   const { data: candidates } = await supabase

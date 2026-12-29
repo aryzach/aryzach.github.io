@@ -83,7 +83,7 @@ const STATUS_STYLES: Record<SaunaStatus, string> = {
 };
 
 const ELIGIBILITY = ["indoor", "outdoor", "either"] as const;
-const MODELS = ["Standard", "Original Collection", "v1 — Fir/Cedar", "v2 — Cedar"] as const;
+const MODELS = ["Standard", "Original Collection", "v1 — Fir/Cedar", "v2 — Cedar", "v3"] as const;
 type ModelValue = typeof MODELS[number];
 const STYLES = ["Traditional", "Infrared"] as const;
 type StyleValue = typeof STYLES[number];
@@ -102,13 +102,14 @@ function styleFor(row: { style?: string | null; sauna_type_id: string }): StyleV
 const locationsFor = (elig: "indoor" | "outdoor" | "either"): string[] =>
   elig === "either" ? ["indoor", "outdoor"] : [elig];
 
-type ModelKey = "standard" | "original" | "v1_fir_cedar" | "v2_cedar";
+type ModelKey = "standard" | "original" | "v1_fir_cedar" | "v2_cedar" | "v3";
 const modelKeyFor = (model?: string | null): ModelKey =>
   model === "Original Collection" ? "original"
   : model === "v1 — Fir/Cedar" ? "v1_fir_cedar"
   : model === "v2 — Cedar" ? "v2_cedar"
+  : model === "v3" ? "v3"
   : "standard";
-// v1/v2 units rent under the standard sauna types.
+// v1/v2/v3 units rent under the standard sauna types.
 const typeModelKeyFor = (model?: string | null): "standard" | "original" =>
   model === "Original Collection" ? "original" : "standard";
 
@@ -401,7 +402,7 @@ const AdminReservations = () => {
           const model = modelRaw
             ? (MODELS.find((m) => m.toLowerCase() === modelRaw.toLowerCase()) || null)
             : "";
-          if (modelRaw && !model) throw new Error(`Invalid Model "${modelRaw}" (must be Standard, Original Collection, v1 — Fir/Cedar, or v2 — Cedar)`);
+          if (modelRaw && !model) throw new Error(`Invalid Model "${modelRaw}" (must be Standard, Original Collection, v1 — Fir/Cedar, v2 — Cedar, or v3)`);
 
           void sauna_type_id;
           const styleValue: StyleValue = styleRaw === "infrared" ? "Infrared" : "Traditional";
