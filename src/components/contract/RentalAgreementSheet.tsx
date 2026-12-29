@@ -219,11 +219,11 @@ export const RentalAgreementSheet = ({ open, onOpenChange, reservationId, token,
   useEffect(() => {
     setForm(p => {
       const limited = limitedRentalFamily(p.sauna_type), infrared = isInfraredRental(p.sauna_type);
-      const months = limited && ![6,12,24].includes(p.commitment_months) ? 6 : p.commitment_months;
+      const months = limited && ![6,12,24].includes(p.commitment_months) && approvedMonthlyRate(approvedOptions,p.commitment_months,p.sauna_type) === null ? 6 : p.commitment_months;
       if (months === p.commitment_months && (!limited || p.pricing_variant === null) && (!infrared || (p.premium_selected === false && p.second_heater_selected === false))) return p;
       return {...p,commitment_months:months,pricing_variant:limited ? null : p.pricing_variant,...(infrared ? {premium_selected:false,second_heater_selected:false} : {})};
     });
-  }, [form.sauna_type, form.commitment_months, form.pricing_variant, form.premium_selected, form.second_heater_selected]);
+  }, [form.sauna_type, form.commitment_months, form.pricing_variant, form.premium_selected, form.second_heater_selected, approvedOptions]);
 
   const saunaInfo = useMemo(() => getSaunaTypeInfo(form.sauna_type), [form.sauna_type]);
   const monthlyPrice = useMemo(
@@ -496,7 +496,11 @@ const ConfigureStep = ({
 }) => {
   const showSecondHeater = saunaInfo?.allowsSecondHeater ?? false;
   const termOptions = useMemo(() => {
-    if (limitedRentalFamily(form.sauna_type)) return [6,12,24];
+    if (limitedRentalFamily(form.sauna_type)) {
+      const approvedMonths = Array.isArray(approvedOptions) ? approvedOptions.filter(o => approvedMonthlyRate(approvedOptions,Number(o?.months),form.sauna_type) !== null).map(o => Number(o.months)) : [];
+      const months = [...new Set([6,12,24,...approvedMonths])].sort((a,b)=>a-b);
+      return allowedMonths?.length ? months.filter(m=>allowedMonths.includes(m)) : months;
+    }
     if (customOptions?.length) {
       return Array.from(new Set(customOptions.map((o) => o.months))).sort((a, b) => a - b);
     }
@@ -508,7 +512,7 @@ const ConfigureStep = ({
     const all = customTerm ? [...base, customTerm.months] : base;
     const unique = Array.from(new Set(all)).sort((a, b) => a - b);
     return allowedMonths?.length ? unique.filter((m) => allowedMonths.includes(m)) : unique;
-  }, [customTerm, customOptions, minMonths, allowedMonths, form.sauna_type, policyVersion, frozenPricing]);
+  }, [customTerm, customOptions, minMonths, allowedMonths, form.sauna_type, policyVersion, frozenPricing, approvedOptions]);
   const variantGroups = useMemo(() => {
     if (saunaInfo?.family === "traditional" && !limitedRentalFamily(form.sauna_type)) {
       const months = [...new Set([...termOptions, 36])].sort((a,b) => a-b);

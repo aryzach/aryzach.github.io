@@ -69,6 +69,22 @@ function harness(version = 2, previous: any = null, reservationOverrides: Record
 const choices={insurance_selected:true,second_heater_selected:true,pay_upfront_selected:true,premium_selected:true};
 const draft={action:'save_draft',customer_legal_name:'Test Customer',email:'test@example.invalid',phone:'',installation_address:'Example address',installation_city:'San Francisco',sauna_type:'indoor_traditional_standard',commitment_months:12,preferred_installation_date:'2027-01-15',...choices};
 
+test('scoped infrared trial quotes retain all three approved rates, deposit, waivers and custom terms',async()=>{
+ const custom_pricing_options=[{months:3,monthly_price:350,allow_nonstandard_term:true},{months:6,monthly_price:250},{months:12,monthly_price:169}].map(o=>({...o,install_fee:0,owner_approved:true,sauna_type_id:'indoor_infrared_standard'}));
+ const overrides={sauna_type_id:'indoor_infrared_standard',allowed_commitment_months:[3,6,12],custom_pricing_options,custom_security_deposit:500,custom_delivery_fee:0,custom_install_fee:0,custom_contract_terms:[{heading:'Pickup fee waiver',paragraphs:['No pickup fee, including short-notice or urgent pickup fees.']}]};
+ const get=harness(2,null,overrides);const read=await get.call({action:'get'});
+ assert.deepEqual(read.body.reservation.custom_pricing_options.map((o:any)=>[o.months,o.monthly_price]),[[3,350],[6,250],[12,169]]);
+ for(const [months,monthly] of [[3,350],[6,250],[12,169]]){
+  const h=harness(2,null,overrides);const saved=await h.call({...draft,sauna_type:'indoor_infrared_standard',installation_city:'San Jose',commitment_months:months,premium_selected:false,second_heater_selected:false,pay_upfront_selected:false});
+  assert.equal(saved.status,200,JSON.stringify(saved.body));assert.equal(h.contract.monthly_price,monthly);assert.equal(h.contract.security_deposit,500);assert.equal(h.contract.delivery_fee,0);assert.equal(h.contract.rental_summary_snapshot.installation_fee,0);
+  assert.match(JSON.stringify(h.contract.rental_summary_snapshot.custom_terms),/No pickup fee/);
+  const signed=await h.call({action:'sign',contract_id:'c',typed_legal_name:'Test Customer',acknowledgments:{reviewed_agreement:true,commitment_binding:true,cancellation_terms:true,safety_terms:true,electronic_signature_consent:true}});
+  assert.equal(signed.status,200,JSON.stringify(signed.body));assert.equal(h.pdfSummary.monthly_price,monthly);assert.match(JSON.stringify(h.pdfSummary.custom_terms),/No pickup fee/);
+ }
+ const unapproved=harness(2,null,{...overrides,custom_pricing_options:custom_pricing_options.map(o=>({...o,allow_nonstandard_term:false}))});
+ assert.equal((await unapproved.call({...draft,sauna_type:'indoor_infrared_standard',commitment_months:3,premium_selected:false,second_heater_selected:false,pay_upfront_selected:false})).status,400);
+});
+
 test('actual draft and signature handlers preserve the same server-calculated snapshot for every term',async()=>{
   for(const months of [1,3,6,12,24])for(const upfront of [false,true]) {
     const h=harness();const saved=await h.call({...draft,commitment_months:months,pay_upfront_selected:upfront,monthly_price:1,premium_monthly_price:1,discount_percent:99});

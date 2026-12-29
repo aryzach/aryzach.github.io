@@ -19,9 +19,11 @@ export function currentRentalTier(months: number, type = "") : { monthly: number
 // Only explicit, model-scoped owner approvals stored on a protected booking
 // override the current catalog. Legacy custom prices keep the rollout policy.
 export function approvedMonthlyRate(options: unknown, months: number, type: string, variant: string | null = null): number | null {
-  if (variant !== null || !Array.isArray(options) || !currentRentalTier(months, type)) return null;
+  if (variant !== null || !Array.isArray(options)) return null;
   const matches = options.filter(option => option?.owner_approved === true && option?.sauna_type_id === type && option?.months === months);
   if (matches.length !== 1) return null;
+  // A nonstandard infrared trial needs its own explicit owner approval flag.
+  if (!currentRentalTier(months, type) && !(months === 3 && isInfraredRental(type) && matches[0].allow_nonstandard_term === true)) return null;
   const price = matches[0].monthly_price;
   return Number.isSafeInteger(price) && price > 0 ? price : null;
 }

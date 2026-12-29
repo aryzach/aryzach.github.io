@@ -152,7 +152,7 @@ serveWithMigrationPolicy(async (req) => {
             allowed_commitment_months: reservation.allowed_commitment_months,
             owner_approved_pricing_options: reservation.custom_pricing_options?.filter((option: any) => option?.owner_approved === true) ?? null,
             custom_pricing_options: current?.signed_at ? reservation.custom_pricing_options :
-              (limitedRentalFamily(reservation.sauna_type_id) ? [6,12,24].map(months => ({months, monthly_price: currentRentalTier(months,reservation.sauna_type_id)!.monthly,install_fee:0})) : reservation.custom_pricing_options ?? COMMITMENT_MONTHS.map(months => ({ months, monthly_price: getMonthlyPrice(reservation.sauna_type_id, months, reservation.rental_pricing_version ?? 1, reservation.rental_pricing_snapshot), install_fee: getInstallFee(reservation.sauna_type_id, months, reservation.rental_pricing_version ?? 1, reservation.rental_pricing_snapshot) }))).filter(option => option.monthly_price != null).map(option => {
+              (limitedRentalFamily(reservation.sauna_type_id) ? (reservation.custom_pricing_options?.some((option: any) => approvedMonthlyRate(reservation.custom_pricing_options, Number(option.months), reservation.sauna_type_id) !== null) ? reservation.custom_pricing_options.filter((option: any) => approvedMonthlyRate(reservation.custom_pricing_options, Number(option.months), reservation.sauna_type_id) !== null) : [6,12,24].map(months => ({months, monthly_price: currentRentalTier(months,reservation.sauna_type_id)!.monthly,install_fee:0}))) : reservation.custom_pricing_options ?? COMMITMENT_MONTHS.map(months => ({ months, monthly_price: getMonthlyPrice(reservation.sauna_type_id, months, reservation.rental_pricing_version ?? 1, reservation.rental_pricing_snapshot), install_fee: getInstallFee(reservation.sauna_type_id, months, reservation.rental_pricing_version ?? 1, reservation.rental_pricing_snapshot) }))).filter(option => option.monthly_price != null).map(option => {
                 const tier = currentRentalTier(Number(option.months),reservation.sauna_type_id);
                 return tier ? { ...option, monthly_price: approvedMonthlyRate(reservation.custom_pricing_options, Number(option.months), reservation.sauna_type_id, (option as any).variant ?? null) ?? tier.monthly, install_fee: tier.installFee } : option;
               }),
@@ -216,7 +216,7 @@ serveWithMigrationPolicy(async (req) => {
           ? reservation.custom_pricing_options
           : null;
         const months = Number(commitment_months);
-        if (limitedRentalFamily(saunaInfo.id) && ![6,12,24].includes(months)) return json({error:"Choose a 6-, 12- or 24-month term."},400);
+        if (limitedRentalFamily(saunaInfo.id) && ![6,12,24].includes(months) && approvedMonthlyRate(reservation.custom_pricing_options, months, saunaInfo.id) === null) return json({error:"Choose a 6-, 12- or 24-month term."},400);
         const requestedVariant =
           typeof body?.pricing_variant === "string" && body.pricing_variant ? body.pricing_variant : null;
         const matchedOption =
