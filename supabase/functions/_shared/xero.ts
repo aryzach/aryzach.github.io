@@ -5,9 +5,11 @@ export const XERO_SCOPES = [
   "accounting.invoices.read",
   "accounting.payments.read",
   "accounting.banktransactions.read",
+  "accounting.reports.balancesheet.read",
+  "accounting.settings.read",
 ];
-// Existing four-scope connections can refresh until bank-read consent is granted.
-const REQUIRED_XERO_SCOPES = XERO_SCOPES.filter(scope => scope !== "accounting.banktransactions.read");
+// Existing connections keep refreshing; report access requires explicit reconnection.
+const REQUIRED_XERO_SCOPES = ["offline_access", "accounting.contacts.read", "accounting.invoices.read", "accounting.payments.read"];
 export const XERO_AUTHORIZE =
   "https://login.xero.com/identity/connect/authorize";
 export const XERO_TOKEN = "https://identity.xero.com/connect/token";

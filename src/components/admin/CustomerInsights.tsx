@@ -1,3 +1,4 @@
+import { CashPositionDashboard } from './CashPositionDashboard';
 import {RateCommitmentDashboard} from './RateCommitmentDashboard';
 import {CustomerEconomicsDashboard} from './CustomerEconomicsDashboard';
 import {AcquisitionDashboard} from './AcquisitionDashboard';
@@ -17,7 +18,8 @@ export function CustomerInsights({ password, state, onReadSources, onReadRecover
   return <section className="space-y-6 py-4" aria-label="Dashboard">
     <div><h2 className="text-2xl font-semibold">Dashboard</h2><p className="mt-2 text-sm text-muted-foreground">Rental commitments, payments and monthly revenue.</p></div>
     <Tabs value={chart} onValueChange={setChart}>
-      <TabsList aria-label="Dashboard charts" className="h-auto flex-wrap justify-start"><TabsTrigger value="ltv">LTV</TabsTrigger><TabsTrigger value="rate-commitment">Rate vs. commitment</TabsTrigger><TabsTrigger value="revenue">Guaranteed monthly revenue</TabsTrigger><TabsTrigger value="recovery">Sauna cost recovery</TabsTrigger><TabsTrigger value="cac">CAC</TabsTrigger><TabsTrigger value="ratios">LTV:CAC</TabsTrigger><TabsTrigger value="economics">Customer economics</TabsTrigger></TabsList>
+      <TabsList aria-label="Dashboard charts" className="h-auto flex-wrap justify-start"><TabsTrigger value="cash">Cash & liabilities</TabsTrigger><TabsTrigger value="ltv">LTV</TabsTrigger><TabsTrigger value="rate-commitment">Rate vs. commitment</TabsTrigger><TabsTrigger value="revenue">Guaranteed monthly revenue</TabsTrigger><TabsTrigger value="recovery">Sauna cost recovery</TabsTrigger><TabsTrigger value="cac">CAC</TabsTrigger><TabsTrigger value="ratios">LTV:CAC</TabsTrigger><TabsTrigger value="economics">Customer economics</TabsTrigger></TabsList>
+      <TabsContent value="cash"><CashPositionDashboard password={password}/></TabsContent>
       <TabsContent value="ltv">{state ? <LtvTimelineChart state={state} onReadSources={onReadSources} /> : <p role="status">Loading customer records…</p>}</TabsContent>
       <TabsContent value="rate-commitment">{state ? <RateCommitmentDashboard state={state}/> : <p role="status">Loading customer records…</p>}</TabsContent>
       <TabsContent value="revenue"><RevenueDashboard inventory={inventory} state={state}/></TabsContent>

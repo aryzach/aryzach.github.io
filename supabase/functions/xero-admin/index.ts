@@ -1,3 +1,4 @@
+import { readCashPosition } from "../_shared/xeroCashPosition.ts";
 import { syncStatus, runXeroSync } from '../_shared/xeroSync.ts';
 import { SYNC_TENANT } from '../_shared/xeroSyncModel.ts';
 declare const EdgeRuntime: { waitUntil(promise: Promise<unknown>): void };
@@ -51,7 +52,7 @@ serveWithMigrationPolicy(async (req) => {
     return json({ error: "Unauthorized" }, 401);
   if (Number(req.headers.get("content-length") || 0) > 4096)
     return json({ error: "Request too large" }, 413);
-  let body: { action?: string; tenantId?: string; key?: string; fingerprint?: string };
+  let body: { action?: string; tenantId?: string; key?: string; fingerprint?: string; asOf?: string };
   try {
     const raw = await req.text();
     if (raw.length > 4096) return json({ error: "Request too large" }, 413);
@@ -59,7 +60,7 @@ serveWithMigrationPolicy(async (req) => {
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
       return json({ error: "Invalid request" }, 400);
     body = parsed;
-    if (!["status", "start", "select_tenant", "inspect", "tracking_sample", "sync_status", "sync_now", "sync_acknowledge"].includes(body.action ?? ""))
+    if (!["status", "start", "select_tenant", "inspect", "tracking_sample", "sync_status", "sync_now", "sync_acknowledge", "cash_position"].includes(body.action ?? ""))
       return json({ error: "Unknown action" }, 400);
     if (body.tenantId !== undefined && typeof body.tenantId !== "string")
       return json({ error: "Invalid organization" }, 400);
@@ -69,6 +70,7 @@ serveWithMigrationPolicy(async (req) => {
   try {
     if (scheduled && body.action !== 'sync_now') return json({error:'Unauthorized'},401);
     const db = database();
+    if (body.action === "cash_position") return json(await readCashPosition(db, body.asOf));
     if(body.action==='sync_status')return json(await syncStatus(db));
     if(body.action==='sync_acknowledge') {
       if(typeof body.key!=='string'||typeof body.fingerprint!=='string')return json({error:'Invalid review'},400);

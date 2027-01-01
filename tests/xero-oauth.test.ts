@@ -20,6 +20,8 @@ const expectedScopes = [
   "accounting.invoices.read",
   "accounting.payments.read",
   "accounting.banktransactions.read",
+  "accounting.reports.balancesheet.read",
+  "accounting.settings.read",
 ];
 
 test("active and prepared authorization use the exact supported granular read permissions", () => {
@@ -30,7 +32,7 @@ test("active and prepared authorization use the exact supported granular read pe
   }
 });
 
-for (const required of expectedScopes.filter(scope => scope !== "accounting.banktransactions.read")) {
+for (const required of expectedScopes.filter(scope => !["accounting.banktransactions.read", "accounting.reports.balancesheet.read", "accounting.settings.read"].includes(scope))) {
   test(`token validation requires ${required}`, () => {
     for (const validate of [validateTokenSet, proposal.validateTokenSet]) {
       assert.throws(() => validate({
@@ -41,7 +43,7 @@ for (const required of expectedScopes.filter(scope => scope !== "accounting.bank
   });
 }
 
-for (const forbidden of ["accounting.transactions.read", "accounting.transactions", "accounting.contacts", "accounting.invoices", "accounting.payments", "accounting.creditnotes.read", "accounting.banktransactions", "accounting.settings.read"]) {
+for (const forbidden of ["accounting.transactions.read", "accounting.transactions", "accounting.contacts", "accounting.invoices", "accounting.payments", "accounting.creditnotes.read", "accounting.banktransactions", "accounting.settings"]) {
   test(`token validation rejects unsupported or excessive permission ${forbidden}`, () => {
     for (const validate of [validateTokenSet, proposal.validateTokenSet]) {
       assert.throws(() => validate({
