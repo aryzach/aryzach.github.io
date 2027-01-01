@@ -8,6 +8,14 @@ export interface CashPosition {
   totalLiabilities: number; cashAfterLiabilities: number;
   issues: string[];
 }
+/** Xero's BalanceSheet API resolves to month end; avoid future incomplete months. */
+export function balanceMonthEndOnOrBefore(value: string) {
+  const day = new Date(`${value}T00:00:00Z`);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || !Number.isFinite(day.getTime()) || day.toISOString().slice(0, 10) !== value) throw Error('Invalid balance date.');
+  const end = new Date(Date.UTC(day.getUTCFullYear(), day.getUTCMonth() + 1, 0)).toISOString().slice(0, 10);
+  return value === end ? value : new Date(Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), 0)).toISOString().slice(0, 10);
+}
+
 type XeroAccount = { AccountID: string; Name: string; Code?: string; Type?: string; Class?: string; BankAccountType?: string };
 type Cell = { Value?: string; Attributes?: { Id?: string; Value?: string }[] };
 type Row = { RowType?: string; Title?: string; Cells?: Cell[]; Rows?: Row[] };
@@ -24,6 +32,17 @@ const cents = (value: string | undefined) => {
 /** Standard-layout balance sheet only. Never sum subtotals alongside account rows. */
 export function buildCashPosition(input: { report: Report; accounts: XeroAccount[]; asOf: string; fetchedAt: string; currency: string; organisation: string }): CashPosition {
   if ((input.report.ReportType || input.report.ReportID) !== 'BalanceSheet' || !Array.isArray(input.report.Rows) || !input.accounts.length || !/^[A-Z]{3}$/.test(input.currency)) throw Error('The complete balance sheet and chart of accounts are required.');
+  // Xero may include a prior-period comparison by default. Read only the
+  // requested-date column after matching its header, never add comparison balances.
+  const header = input.report.Rows.find(row => row.RowType === 'Header');
+  const dateValue = header?.Cells?.[1]?.Value?.trim() || '';
+  const match = /^(\d{1,2}) ([A-Za-z]{3,9}) (\d{4})$/.exec(dateValue);
+  const months = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+  const month = match ? months.indexOf(match[2].slice(0, 3).toLowerCase()) + 1 : 0;
+  const headerDate = /^\d{4}-\d{2}-\d{2}$/.test(dateValue) ? dateValue : match && month
+    ? `${match[3]}-${String(month).padStart(2, '0')}-${match[1].padStart(2, '0')}` : null;
+  if (headerDate !== input.asOf || !header?.Cells || header.Cells.length < 2) throw Error('The balance sheet date does not match the requested date.');
+  const columnCount = header.Cells.length;
   const accountMap = new Map(input.accounts.map(a => [a.AccountID, a]));
   if (accountMap.size !== input.accounts.length) throw Error('Repeated chart of accounts identifier.');
   const accounts: CashPositionAccount[] = [], seen = new Set<string>(), issues: string[] = [];
@@ -42,7 +61,7 @@ export function buildCashPosition(input: { report: Report; accounts: XeroAccount
       // Net Assets is a calculated Row in Xero, not an account or an obligation.
       if (row.RowType === 'Row' && row.Cells?.[0]?.Value?.trim().toLowerCase() === 'net assets') { side = null; continue; }
       if (row.RowType !== 'Row' || !row.Cells?.length || !next) continue;
-      if (row.Cells.length !== 2) throw Error('Expected a single-date balance sheet.');
+      if (row.Cells.length !== columnCount) throw Error('The balance sheet columns are inconsistent.');
       const value = cents(row.Cells[1]?.Value);
       const ids = [...new Set(row.Cells.flatMap(c => (c.Attributes || []).filter(a => a.Id?.toLowerCase() === 'account').map(a => a.Value).filter(Boolean)))];
       if (ids.length !== 1) { if (value !== 0) throw Error('A balance sheet row cannot be matched to one account.'); continue; }

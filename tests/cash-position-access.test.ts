@@ -25,6 +25,14 @@ test('only the three fixed read routes are requested; incomplete sources never p
     assert.equal((init.headers as Record<string,string>)['Xero-tenant-id'], tenant);
     return new Response('{}', { status: 200 });
   };
-  await assert.rejects(() => readCashPosition(db(tenant, scopes), '2026-12-31', fetcher), /Incomplete/);
-  assert.deepEqual(urls.sort(), ['https://api.xero.com/api.xro/2.0/Accounts', 'https://api.xero.com/api.xro/2.0/Organisation', 'https://api.xero.com/api.xro/2.0/Reports/BalanceSheet?date=2026-12-31&periods=0&standardLayout=true&paymentsOnly=false'].sort());
+  const result = await readCashPosition(db(tenant, scopes), '2026-12-15', fetcher);
+  assert.equal(result.status, 'report_unavailable'); assert.match(result.message, /Incomplete/);
+  assert.deepEqual(urls.sort(), ['https://api.xero.com/api.xro/2.0/Accounts', 'https://api.xero.com/api.xro/2.0/Organisation', 'https://api.xero.com/api.xro/2.0/Reports/BalanceSheet?date=2026-11-30&standardLayout=true&paymentsOnly=false'].sort());
+});
+
+test('provider failures expose only a fixed resource and status, never the private response', async () => {
+  const result = await readCashPosition(db(tenant, scopes), '2026-12-31', async () => new Response('private token or account payload', { status: 502 }));
+  assert.equal(result.status, 'report_unavailable');
+  assert.match(result.message, /returned 502/);
+  assert.doesNotMatch(result.message, /private token|payload/);
 });

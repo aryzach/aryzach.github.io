@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildCashPosition } from '../src/lib/cashPosition.ts';
+import { buildCashPosition, balanceMonthEndOnOrBefore } from '../src/lib/cashPosition.ts';
 import { validateTokenSet } from '../supabase/functions/_shared/xero.ts';
 
 const leaf = (id: string, value: string) => ({ RowType: 'Row', Cells: [{ Value: id, Attributes: [{ Id: 'account', Value: id }] }, { Value: value }] });
@@ -21,6 +21,7 @@ function fixture() {
       { RowType: 'Section', Title: 'Current Liabilities', Rows: [leaf('deposit', '2000.00'), leaf('prepaid', '500.00'), leaf('tax', '300.00'), total('2800.00')] },
       { RowType: 'Section', Title: '', Rows: [{ RowType: 'Row', Cells: [{ Value: 'Net Assets' }, { Value: '6000.00' }] }] },
       { RowType: 'Section', Title: 'Equity', Rows: [leaf('equity', '6000.00')] },
+      { RowType: 'Header', Cells: [{ Value: '' }, { Value: '31 Dec 2026' }] },
     ] },
   };
 }
@@ -45,7 +46,7 @@ test('a complete zero deposit balance is zero, but missing or unreconciled sourc
   assert.throws(() => buildCashPosition({ ...fixture(), accounts: [] }), /complete/);
   const missing = fixture(); missing.accounts = missing.accounts.filter(a => a.AccountID !== 'deposit'); assert.throws(() => buildCashPosition(missing), /missing/);
 });
-test('rejects duplicate, blank, multi-period and unmatched nonzero report rows', () => {
+test('rejects duplicate, blank, inconsistent columns and unmatched nonzero report rows', () => {
   for (const mutate of [
     (f: ReturnType<typeof fixture>) => f.report.Rows[1].Rows.push(leaf('bank', '10000.00')),
     (f: ReturnType<typeof fixture>) => { f.report.Rows[1].Rows[0].Cells[1].Value = ''; },
@@ -58,4 +59,22 @@ test('new read-only consent does not break refresh of existing payment-only conn
   assert.equal(validateTokenSet(token), token);
   assert.equal(validateTokenSet({ ...token, scope: token.scope + ' accounting.settings.read accounting.reports.balancesheet.read' }).expires_in, 1800);
   assert.throws(() => validateTokenSet({ ...token, scope: token.scope + ' accounting.reports.read' }));
+});
+
+test('Xero comparison columns are ignored after matching the requested date', () => {
+  const f = fixture();
+  const addComparison = (rows: { Cells?: { Value: string }[]; RowType?: string; Rows?: unknown[] }[]) => { for (const row of rows) { if (row.Cells) row.Cells.push({ Value: row.RowType === 'Header' ? '31 Dec 2025' : '987654.32' }); if (row.Rows) addComparison(row.Rows as typeof rows); } };
+  addComparison(f.report.Rows);
+  const p = buildCashPosition(f);
+  assert.equal(p.cash, 1000000); assert.equal(p.cashAfterLiabilities, 600000);
+  f.report.Rows.at(-1)!.Cells![1].Value = '30 Dec 2026';
+  assert.throws(() => buildCashPosition(f), /date does not match/);
+});
+
+test('month-end dates never move a requested position into the future', () => {
+  assert.equal(balanceMonthEndOnOrBefore('2027-01-01'), '2026-12-31');
+  assert.equal(balanceMonthEndOnOrBefore('2027-01-31'), '2027-01-31');
+  assert.equal(balanceMonthEndOnOrBefore('2028-03-01'), '2028-02-29');
+  assert.equal(balanceMonthEndOnOrBefore('2027-03-01'), '2027-02-28');
+  assert.throws(() => balanceMonthEndOnOrBefore('2027-02-30'));
 });
